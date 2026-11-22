@@ -1,4 +1,6 @@
 import os
+import time
+import hashlib
 import folder_paths
 from aiohttp import web
 from server import PromptServer
@@ -15,6 +17,7 @@ from .comparison_nodes import (
     NODE_CLASS_MAPPINGS as COMPARE_NODE_CLASS_MAPPINGS,
     NODE_DISPLAY_NAME_MAPPINGS as COMPARE_NODE_DISPLAY_NAME_MAPPINGS,
 )
+from . import comparison_nodes as comparison
 
 from .nodes.rotate_image_bluebox import (
     NODE_CLASS_MAPPINGS as ROTATE_NODE_CLASS_MAPPINGS,
@@ -56,6 +59,17 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 __all__ = ["WEB_DIRECTORY", "NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
 
 
+_COMPARE_ORIG_SEM = None
+
+
+def _get_compare_sem():
+    global _COMPARE_ORIG_SEM
+    if _COMPARE_ORIG_SEM is None:
+        import asyncio
+        _COMPARE_ORIG_SEM = asyncio.Semaphore(2)
+    return _COMPARE_ORIG_SEM
+
+
 @PromptServer.instance.routes.post("/bluebox/bridge_register")
 async def bluebox_bridge_register(request):
     data = await request.json()
@@ -92,8 +106,7 @@ async def bluebox_bridge_register(request):
                 "type": "input",
             }
 
-    core.set_bridge_image(node_id, image_path, mask_path, preview_item, source_hash=source_hash)
-    # 回填只更新缓存与预览，不放行、不设令牌，是否向下游传递由用户手动关闭 accept_input 后运行决定
+    core.set_bridge_image(node_id, image_path, mask_path, preview_item, source_hash=source_hash)    
     return web.json_response({"ok": True})
 
 
@@ -209,3 +222,46 @@ async def bluebox_preview(request):
     except Exception as e:
         print(f"[BlueBox] preview 生成失败: {e}")
         return web.Response(status=500, text="preview failed")
+
+
+@PromptServer.instance.routes.get("/bluebox/compare_original")
+async def bluebox_compare_original(request):
+   
+    import asyncio
+
+    node_id = str(request.query.get("node_id", ""))
+    slot = str(request.query.get("slot", "a"))
+    fmt = str(request.query.get("format", "PNG")).upper()
+
+    if node_id not in comparison._SOURCE_CACHE:
+        return web.json_response(
+            {"ok": False, "error": "no cached source for this node; run the workflow first"},
+            status=404,
+        )
+    if slot not in ("a", "b"):
+        return web.json_response({"ok": False, "error": "bad slot"}, status=400)
+    if fmt not in ("PNG", "WEBP"):
+        fmt = "PNG"
+
+    tensor = comparison.get_source(node_id, "slot_" + slot)
+    if tensor is None:
+        return web.json_response({"ok": False, "error": "no source"}, status=404)
+
+    try:
+        loop = asyncio.get_running_loop()
+        async with _get_compare_sem():
+            data, mime, fallback = await loop.run_in_executor(
+                None, comparison.encode_original, tensor, fmt
+            )
+    except Exception as e:
+        print(f"[BlueBox] compare_original 生成失败: {e}")
+        return web.json_response({"ok": False, "error": "encode failed"}, status=500)
+
+    ext = "webp" if mime == "image/webp" else "png"
+    filename = "bluebox_compare_{}_{}.{}".format(slot, node_id, ext)
+    headers = {
+        "Content-Disposition": 'filename="{}"'.format(filename),
+        "Cache-Control": "no-store",
+        "X-BlueBox-Fallback": "1" if fallback else "0",
+    }
+    return web.Response(body=data, content_type=mime, headers=headers)

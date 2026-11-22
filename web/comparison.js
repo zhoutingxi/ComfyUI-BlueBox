@@ -1,5 +1,4 @@
-// web/comparison.js
-import { app } from "../../scripts/app.js";
+﻿import { app } from "../../scripts/app.js";
 import { makeUUID, chainCallback } from "./bluebox_utils.js";
 
 function buildViewUrl(filename, subfolder, type) {
@@ -29,15 +28,14 @@ app.registerExtension({
   async beforeRegisterNodeDef(nodeType, nodeData) {
     if (nodeData?.name !== "BlueBoxComparisonImage") return;
 
-    chainCallback(nodeType.prototype, "onNodeCreated", function () {
-      // ===== 外层容器 =====
+    chainCallback(nodeType.prototype, "onNodeCreated", function () {      
       const element = document.createElement("div");
       element.style.cssText = `
         width: 100%; height: 100%; box-sizing: border-box;
         display: flex; flex-direction: column; overflow: hidden;
       `;
 
-      // ===== 对比区 =====
+      
       const stage = document.createElement("div");
       stage.style.cssText = `
         position: relative; flex: 1 1 auto; min-height: 0;
@@ -45,8 +43,7 @@ app.registerExtension({
         background: #111;
       `;
       element.appendChild(stage);
-
-      // ===== 底部尺寸/格式文字 =====
+      
       const infoBar = document.createElement("div");
       infoBar.style.cssText = `
         flex: 0 0 auto; padding: 2px 6px; text-align: center;
@@ -56,13 +53,16 @@ app.registerExtension({
         line-height: 1.2; display: none;
       `;
       element.appendChild(infoBar);
-
-      // ===== 两个图层 + 两张图（都用 /view URL，浏览器原生降采样） =====
+      
       const layerA = document.createElement("div");
       layerA.style.cssText = `position: absolute; inset: 0; overflow: hidden;`;
-
+     
       const layerB = document.createElement("div");
-      layerB.style.cssText = `position: absolute; inset: 0; overflow: hidden;`;
+      layerB.style.cssText = `position: absolute; top: 0; bottom: 0; left: 0; width: 50%; overflow: hidden;`;
+      
+      const layerBInner = document.createElement("div");
+      layerBInner.style.cssText = `position: absolute; top: 0; left: 0; height: 100%; overflow: hidden;`;
+      layerB.appendChild(layerBInner);
 
       const imgStyle = `
         position: absolute; inset: 0; width: 100%; height: 100%;
@@ -73,15 +73,16 @@ app.registerExtension({
       const imgA = document.createElement("img");
       imgA.style.cssText = imgStyle;
       imgA.draggable = false;
+      imgA.decoding = "async";
 
       const imgB = document.createElement("img");
       imgB.style.cssText = imgStyle;
       imgB.draggable = false;
+      imgB.decoding = "async";
 
-      layerA.appendChild(imgA);
-      layerB.appendChild(imgB);
-
-      // ===== 分割线 =====
+      layerA.appendChild(imgB);
+      layerBInner.appendChild(imgA);
+      
       const divider = document.createElement("div");
       divider.style.cssText = `
         position: absolute; top: 0; bottom: 0; left: 50%;
@@ -90,11 +91,9 @@ app.registerExtension({
         box-shadow: 0 0 0 0.5px rgba(255,255,255,.85);
         cursor: ew-resize;
         z-index: 3; touch-action: none;
-        will-change: left, box-shadow;
         pointer-events: none;
       `;
-
-      // ===== 角标 =====
+      
       const mkLabel = (text, side) => {
         const el = document.createElement("div");
         el.textContent = text;
@@ -112,8 +111,7 @@ app.registerExtension({
       const labelBEl = mkLabel("B", "right");
 
       stage.append(layerA, layerB, divider, labelAEl, labelBEl);
-
-      // ===== 拖动逻辑 =====
+   
       let dragging = false;
       let ratio = 0.5;
 
@@ -127,7 +125,8 @@ app.registerExtension({
         const sw = stage.clientWidth;
         if (sw <= 0) return;
         const x = Math.round(ratio * sw);
-        layerB.style.clipPath = `inset(0 0 0 ${x}px)`;
+        layerB.style.width = `${x}px`;
+        layerBInner.style.width = `${sw}px`;
         divider.style.left = `${x}px`;
 
         const zoom = app?.canvas?.ds?.scale || 1;
@@ -171,8 +170,7 @@ app.registerExtension({
 
       const ro = new ResizeObserver(() => resync());
       ro.observe(stage);
-
-      // ===== 画布 zoom/pan 同步分割线粗细 =====
+      
       const ds = app?.canvas?.ds;
       let prevOnChanged = null;
       if (ds) {
@@ -182,35 +180,33 @@ app.registerExtension({
           if (prevOnChanged) prevOnChanged.apply(this, args);
         };
       }
-
-      // ===== 滚轮透传 =====
+   
       stage.addEventListener("wheel", (e) => {
-        const canvas = this.graph?.canvas ?? app.canvas;
-        if (canvas && typeof canvas.processMouseWheel === "function") {
-          canvas.processMouseWheel(e);
+        const cvs = this.graph?.canvas ?? app.canvas;
+        if (cvs && typeof cvs.processMouseWheel === "function") {
+          cvs.processMouseWheel(e);
         }
         e.preventDefault();
       }, { passive: false });
-
-      // ===== 右键透传 =====
+     
       stage.addEventListener("contextmenu", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const canvas = this.graph?.canvas ?? app.canvas;
-        if (!canvas) return;
-        if (typeof canvas.processContextMenu === "function") {
-          canvas.processContextMenu(this, e);
+        const cvs = this.graph?.canvas ?? app.canvas;
+        if (!cvs) return;
+
+        if (typeof cvs.processContextMenu === "function") {
+          cvs.processContextMenu(this, e);
           return;
         }
-        if (typeof canvas.getNodeMenuOptions === "function" &&
+        if (typeof cvs.getNodeMenuOptions === "function" &&
             typeof LGraphCanvas !== "undefined" &&
             LGraphCanvas.ContextMenu) {
-          const options = canvas.getNodeMenuOptions(this);
-          new LGraphCanvas.ContextMenu(canvas, e, canvas.canvas.constructor, options);
+          const options = cvs.getNodeMenuOptions(this);
+          new LGraphCanvas.ContextMenu(cvs, e, cvs.canvas.constructor, options);
         }
       });
-
-      // ===== 中键透传 =====
+      
       let middleDragging = false;
       stage.addEventListener("pointerdown", (e) => {
         if (e.button !== 1) return;
@@ -218,31 +214,31 @@ app.registerExtension({
         e.preventDefault();
         e.stopPropagation();
 
-        const canvas = this.graph?.canvas ?? app.canvas;
-        if (!canvas) return;
+        const cvs = this.graph?.canvas ?? app.canvas;
+        if (!cvs) return;
 
-        if (typeof canvas.processMouseDown === "function") {
-          canvas.processMouseDown(e);
-        } else if (typeof canvas.onMouseDown === "function") {
-          canvas.onMouseDown(e);
+        if (typeof cvs.processMouseDown === "function") {
+          cvs.processMouseDown(e);
+        } else if (typeof cvs.onMouseDown === "function") {
+          cvs.onMouseDown(e);
         }
 
         const onMove = (ev) => {
           if (!middleDragging) return;
           ev.preventDefault();
-          if (typeof canvas.processMouseMove === "function") {
-            canvas.processMouseMove(ev);
-          } else if (typeof canvas.onMouseMove === "function") {
-            canvas.onMouseMove(ev);
+          if (typeof cvs.processMouseMove === "function") {
+            cvs.processMouseMove(ev);
+          } else if (typeof cvs.onMouseMove === "function") {
+            cvs.onMouseMove(ev);
           }
         };
         const onUp = (ev) => {
           if (!middleDragging) return;
           middleDragging = false;
-          if (typeof canvas.processMouseUp === "function") {
-            canvas.processMouseUp(ev);
-          } else if (typeof canvas.onMouseUp === "function") {
-            canvas.onMouseUp(ev);
+          if (typeof cvs.processMouseUp === "function") {
+            cvs.processMouseUp(ev);
+          } else if (typeof cvs.onMouseUp === "function") {
+            cvs.onMouseUp(ev);
           }
           window.removeEventListener("pointermove", onMove, true);
           window.removeEventListener("pointerup", onUp, true);
@@ -250,8 +246,7 @@ app.registerExtension({
         window.addEventListener("pointermove", onMove, true);
         window.addEventListener("pointerup", onUp, true);
       }, { passive: false });
-
-      // ===== 挂 DOM widget =====
+      
       this.uuid = makeUUID();
       this.cmpWidget = this.addDOMWidget(nodeData.name, "BlueBoxComparisonWidget", element, {
         serialize: false,
@@ -280,8 +275,7 @@ app.registerExtension({
           if (ds.onChanged !== prevOnChanged) ds.onChanged = prevOnChanged;
         }
       });
-
-      // ===== onExecuted：只拿小字段，图像走 /view =====
+      
       chainCallback(this, "onExecuted", function (message) {
         if (!message) return;
 
@@ -289,53 +283,43 @@ app.registerExtension({
         const type = pickFirst(message["type"]) || "temp";
 
         const aPrevFname = pickFirst(message["a_preview_filename"]);
-        const aPrevMime = pickFirst(message["a_preview_mime"]) || "image/webp";
         const aPrevSize = pickFirst(message["a_preview_size"]) ?? null;
-        const aOrigFname = pickFirst(message["a_orig_filename"]);
-        const aOrigMime = pickFirst(message["a_orig_mime"]) || aPrevMime;
         const aOrigSize = pickFirst(message["a_orig_size"]) ?? aPrevSize;
+        const aOrigUrl = pickFirst(message["a_orig_url"]) || null;
 
         const bPrevFname = pickFirst(message["b_preview_filename"]);
-        const bPrevMime = pickFirst(message["b_preview_mime"]) || "image/webp";
         const bPrevSize = pickFirst(message["b_preview_size"]) ?? null;
-        const bOrigFname = pickFirst(message["b_orig_filename"]);
-        const bOrigMime = pickFirst(message["b_orig_mime"]) || bPrevMime;
         const bOrigSize = pickFirst(message["b_orig_size"]) ?? bPrevSize;
+        const bOrigUrl = pickFirst(message["b_orig_url"]) || null;
 
         if (!aPrevFname || !bPrevFname) return;
 
         const aPrevUrl = buildViewUrl(aPrevFname, subfolder, type);
         const bPrevUrl = buildViewUrl(bPrevFname, subfolder, type);
-        const aOrigUrl = aOrigFname ? buildViewUrl(aOrigFname, subfolder, type) : aPrevUrl;
-        const bOrigUrl = bOrigFname ? buildViewUrl(bOrigFname, subfolder, type) : bPrevUrl;
-
+       
+        this._srcA = { origUrl: aOrigUrl, previewUrl: aPrevUrl };
+        this._srcB = { origUrl: bOrigUrl, previewUrl: bPrevUrl };
+     
         this.properties.cmpA = {
           previewUrl: aPrevUrl,
           origUrl: aOrigUrl,
-          previewMime: aPrevMime,
-          origMime: aOrigMime,
           previewSize: aPrevSize,
           origSize: aOrigSize,
         };
         this.properties.cmpB = {
           previewUrl: bPrevUrl,
           origUrl: bOrigUrl,
-          previewMime: bPrevMime,
-          origMime: bOrigMime,
           previewSize: bPrevSize,
           origSize: bOrigSize,
         };
 
-        // 先清空再赋值，避免浏览器沿用旧缓存
-        imgA.removeAttribute("src");
-        imgB.removeAttribute("src");
+        imgA.onload = () => resync();
+        imgB.onload = () => resync();
         imgA.src = aPrevUrl;
         imgB.src = bPrevUrl;
 
-        // ===== infoBar：尺寸 + 实际下载格式 =====
         const fmtSize = (s) =>
           Array.isArray(s) && s.length === 2 ? `${s[0]}×${s[1]}` : "?";
-        const fmtMime = (m) => (m === "image/png" ? "PNG" : m === "image/webp" ? "WEBP" : "?");
 
         const same =
           aOrigSize && bOrigSize &&
@@ -344,44 +328,32 @@ app.registerExtension({
         let text = same
           ? `${fmtSize(aOrigSize)}`
           : `A: ${fmtSize(aOrigSize)}  |  B: ${fmtSize(bOrigSize)}`;
-
-        // 原图格式与预览格式不同（WEBP 回退 PNG）时提示
-        const aDl = fmtMime(aOrigMime);
-        const bDl = fmtMime(bOrigMime);
-        text += `  ·  Download: A ${aDl} / B ${bDl}`;
-
-        const fb = pickFirst(message["webp_fallback"]);
-        if (fb && (fb.a || fb.b)) {
-          const who = [fb.a ? "A" : null, fb.b ? "B" : null].filter(Boolean).join("/");
-          text += `  (WEBP→PNG fallback: ${who})`;
-        }
+        text += "  ·  右键 Open/Save 生成原图";
 
         infoBar.textContent = text;
         infoBar.style.display = "block";
 
-        imgA.onload = () => resync();
-        imgB.onload = () => resync();
         applyRatio();
       });
     }); // onNodeCreated
   },
-
-  // ===== 右键菜单：Open/Save/Copy 走全尺寸原图，扩展名跟随实际 mime =====
+  
   getNodeMenuItems(node) {
     const items = [];
     if (node?.comfyClass !== 'BlueBoxComparisonImage') return items;
 
-    const mkGroup = (title, data) => {
-      if (!data?.origUrl) return [];
-      const url = data.origUrl;
-      const ext = extFromMime(data.origMime, "png");
+    const mkGroup = (label, slot, data, fallbackData) => {
+      const src = data || fallbackData;
+      if (!src) return [];
+      const url = src.origUrl || src.previewUrl;
+      if (!url) return [];
+
+      const title = `${label} (image_${slot})`;
 
       return [
         {
           content: `Open ${title}`,
-          callback: () => {
-            window.open(url, "_blank");
-          }
+          callback: () => { window.open(url, "_blank"); }
         },
         {
           content: `Save ${title}`,
@@ -389,10 +361,11 @@ app.registerExtension({
             try {
               const resp = await fetch(url);
               const blob = await resp.blob();
+              const ext = extFromMime(blob.type, "png");
               const blobUrl = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = blobUrl;
-              a.download = `bluebox_compare_${title}.${ext}`;
+              a.download = `bluebox_compare_${slot}.${ext}`;
               document.body.appendChild(a);
               a.click();
               document.body.removeChild(a);
@@ -416,10 +389,11 @@ app.registerExtension({
       ];
     };
 
-    items.push(...mkGroup("A", node?.properties?.cmpA));
+    items.push(...mkGroup("A", "a", node?._srcA, node?.properties?.cmpA));
     if (items.length) items.push(null);
-    items.push(...mkGroup("B", node?.properties?.cmpB));
+    items.push(...mkGroup("B", "b", node?._srcB, node?.properties?.cmpB));
 
     return items;
   },
 });
+

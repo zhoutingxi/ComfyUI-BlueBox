@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-bluebox"
-description = "ComfyUI 图像生成链路中的可视化编辑与桥接系统，支持遮罩绘制、涂鸦、裁切、扩图与调色。"
-version = "1.6.1"
+description = "ComfyUI 图像生成链路中的可视化编辑与桥接系统，支持遮罩绘制、涂鸦、裁切、扩图与调色、优化预览、大图预览、全新的图像对比、图像旋转。"
+version = "1.6.2"
 license = { file = "LICENSE" }
 dependencies = []
 
