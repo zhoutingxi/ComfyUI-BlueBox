@@ -1586,9 +1586,6 @@
           <span>原图: <span class="warn" id="origResText">-</span></span>
         </div>
         <div class="render-mode-badge" id="renderModeBadge">⚡ WebGL</div>
-        <div class="expand-mode-badge" id="expandModeBadge">
-          🧲 扩图模式 · Ctrl 拖拽
-        </div>
       </div>
 
       <div class="mask-side-panel">
@@ -1735,7 +1732,7 @@
               <circle cx="6" cy="18" r="3" />
               <path d="M14.8 14.8 20 20" />
             </svg>
-            裁切图像
+            快速裁切
           </button>
           <button class="mask-side-btn" onclick="openRotateDialog()">
             <svg
@@ -2117,7 +2114,7 @@
       <kbd>C</kbd> 圆形 · <kbd>F</kbd> 填充 · <kbd>D</kbd> 涂鸦 ·
       <kbd>X</kbd> 涂鸦橡皮擦 · <kbd>Shift+R</kbd> 涂鸦矩形 ·
       <kbd>Shift+C</kbd> 涂鸦圆形 · <kbd>Shift+F</kbd> 涂鸦填充 ·
-      <kbd>Ctrl+拖拽</kbd> 扩图 · <kbd>Esc</kbd> 取消选区 ·
+      <kbd>拖拽</kbd> 裁切/扩图（可越界） · <kbd>Esc</kbd> 取消选区 ·
       <kbd>中键拖拽</kbd> 平移 · <kbd>空格</kbd> 重置视图 ·
       <kbd>Alt</kbd> 涂鸦取色
     </div>
@@ -2205,7 +2202,6 @@
         const processingOverlay = document.getElementById("processingOverlay");
         const processingLabel = document.getElementById("processingLabel");
         const cropBtn = document.getElementById("cropBtn");
-        const expandModeBadge = document.getElementById("expandModeBadge");
 
         const resizeRatioInput = document.getElementById("resizeRatioInput");
         const resizeTargetPreview = document.getElementById(
@@ -2290,6 +2286,26 @@
           cropStartY = 0;
         let isCropModeActive = false;
 
+        /* ★ 裁切选区调整状态：
+           松开鼠标后不再立刻裁切，而是保留虚线，允许拖动其边框微调，
+           再次点击「裁切图像」按钮才真正提交。 */
+        let cropAdjusting = false;     // 是否正按在选区边框上拖动
+        /* ★ 中心十字拖动：按住选区正中心可整体平移 */
+        let cropMovingCenter = false;
+        let cropCenterHover = false;
+        let cropMoveStart = null;
+        let cropAdjustEdge = null;     // 命中的边：'l' | 'r' | 't' | 'b' | 'tl' | 'tr' | 'bl' | 'br'
+        let cropAdjustStart = null;    // 按下时的选区快照
+        let cropAdjustPt = null;       // 按下时的画布坐标
+        const CROP_HIT_TOL = 8;        // 边框命中容差（画布像素）
+
+        /* ★ 悬停与磁吸：
+           cropHoverEdge —— 鼠标当前悬停在选区的哪条边/角上，用于高亮提示；
+           cropSnapActive —— 本次拖动是否吸附到了图像边缘，用于绘制绿色吸附线。 */
+        let cropHoverEdge = null;
+        let cropSnapActive = null;     // { left, right, top, bottom } 布尔
+        const CROP_SNAP_THRESHOLD = 10; // 拖动选区边时距图像边缘多少像素内吸附
+
         let isCompareMode = false;
         let compareLayout = null;
         let compareOriginalCanvas = null;
@@ -2301,10 +2317,8 @@
         let referenceImageData = null;
         let compareLeftSource = "original";
 
-        let expandSelection = null;
-        let isExpandSelecting = false;
-        let expandStartX = 0;
-        let expandStartY = 0;
+        /* ★ 原 Ctrl 扩图状态（expandSelection / isExpandSelecting / expandStartX/Y）
+           已移除：扩图并入裁切选区，由 isCropModeActive 统一处理。 */
         const MAGNET_THRESHOLD = 30;
         const MAX_EXPAND_PIXELS = 225000000;
 
@@ -3736,11 +3750,68 @@ color = applyColorAdjust(color);
             const sw = imgToScreenW(s.w);
             const sh = imgToScreenH(s.h);
 
-            cursorCtx.strokeStyle = "rgba(255, 165, 0, 0.9)";
+            /* ★ 黑白相间的虚线边框
+               ------------------------------------------------------------
+               橙色虚线遇到同色/暖色画面就看不清；改两条虚线叠画：
+                 第一层：白色虚线（线段 8，间隔 8）
+                 第二层：黑色虚线，lineDashOffset 错开半周期，
+                         正好填进白色虚线的空隙
+               形成「白-黑-白-黑」交替，任何底色上都清晰。 */
             cursorCtx.lineWidth = 2;
-            cursorCtx.setLineDash([8, 4]);
+
+            /* 第一层：白色 */
+            cursorCtx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+            cursorCtx.setLineDash([8, 8]);
+            cursorCtx.lineDashOffset = 0;
             cursorCtx.strokeRect(sx, sy, sw, sh);
+
+            /* 第二层：黑色，错开 8px 填满空隙 */
+            cursorCtx.strokeStyle = "rgba(0, 0, 0, 0.9)";
+            cursorCtx.setLineDash([8, 8]);
+            cursorCtx.lineDashOffset = 8;
+            cursorCtx.strokeRect(sx, sy, sw, sh);
+
             cursorCtx.setLineDash([]);
+            cursorCtx.lineDashOffset = 0;
+
+            /* ★ 中心十字：按住它可拖动整个选区
+               ------------------------------------------------------------
+               尺寸随框体大小变化 (w+h)/20，鼠标悬停 / 拖动时高亮为强调蓝。 */
+            {
+              const crossSize = getCropCenterCrossSize(s);
+              const ccx = sx + sw / 2;
+              const ccy = sy + sh / 2;
+              const isHot = cropMovingCenter || cropCenterHover;
+              const arm = (crossSize / 2) * Math.min(imgScaleX, imgScaleY);
+
+              cursorCtx.save();
+              cursorCtx.setLineDash([]);
+              cursorCtx.lineCap = "round";
+
+              /* 黑色衬底 */
+              cursorCtx.strokeStyle = "rgba(0, 0, 0, 0.75)";
+              cursorCtx.lineWidth = 7;
+              cursorCtx.beginPath();
+              cursorCtx.moveTo(ccx - arm, ccy);
+              cursorCtx.lineTo(ccx + arm, ccy);
+              cursorCtx.moveTo(ccx, ccy - arm);
+              cursorCtx.lineTo(ccx, ccy + arm);
+              cursorCtx.stroke();
+
+              /* 白色主体，悬停/拖动时改为强调蓝 */
+              cursorCtx.strokeStyle = isHot
+                ? "rgba(80, 200, 255, 0.98)"
+                : "rgba(255, 255, 255, 0.95)";
+              cursorCtx.lineWidth = 3;
+              cursorCtx.beginPath();
+              cursorCtx.moveTo(ccx - arm, ccy);
+              cursorCtx.lineTo(ccx + arm, ccy);
+              cursorCtx.moveTo(ccx, ccy - arm);
+              cursorCtx.lineTo(ccx, ccy + arm);
+              cursorCtx.stroke();
+
+              cursorCtx.restore();
+            }
 
             const cornerLen = 12;
             const corners = [
@@ -3749,9 +3820,20 @@ color = applyColorAdjust(color);
               [sx, sy + sh, 1, -1],
               [sx + sw, sy + sh, -1, -1],
             ];
-            cursorCtx.strokeStyle = "rgba(255, 165, 0, 0.9)";
-            cursorCtx.lineWidth = 2.5;
+            /* 四角加粗标记：黑色衬底 + 白色主体，与黑白虚线统一 */
             for (const [cx, cy, dx, dy] of corners) {
+              /* 先画一层更粗的黑线作为衬底 */
+              cursorCtx.strokeStyle = "rgba(0, 0, 0, 0.8)";
+              cursorCtx.lineWidth = 5;
+              cursorCtx.beginPath();
+              cursorCtx.moveTo(cx - dx * cornerLen, cy);
+              cursorCtx.lineTo(cx, cy);
+              cursorCtx.lineTo(cx, cy - dy * cornerLen);
+              cursorCtx.stroke();
+
+              /* 再叠白色主体 */
+              cursorCtx.strokeStyle = "rgba(255, 255, 255, 0.98)";
+              cursorCtx.lineWidth = 2.5;
               cursorCtx.beginPath();
               cursorCtx.moveTo(cx - dx * cornerLen, cy);
               cursorCtx.lineTo(cx, cy);
@@ -3759,92 +3841,101 @@ color = applyColorAdjust(color);
               cursorCtx.stroke();
             }
 
-            cursorCtx.fillStyle = "rgba(255, 165, 0, 0.9)";
-            cursorCtx.font = "13px monospace";
+            /* ★ 尺寸文字：白底矩形 + 黑字（无圆角） */
+            cursorCtx.font = "bold 13px monospace";
             cursorCtx.textAlign = "center";
+            cursorCtx.textBaseline = "middle";
             const label = Math.round(s.w) + "×" + Math.round(s.h);
-            cursorCtx.fillText(label, sx + sw / 2, sy - 6);
-          }
 
-          if (isExpandSelecting && expandSelection) {
-            const s = expandSelection;
-            const sx = imgToScreenX(s.x);
-            const sy = imgToScreenY(s.y);
-            const sw = imgToScreenW(s.w);
-            const sh = imgToScreenH(s.h);
+            const textW = cursorCtx.measureText(label).width;
+            const padX = 6, boxH = 20;
+            const boxW = textW + padX * 2;
+            const boxCx = sx + sw / 2;
+            const boxCy = sy - 6 - 6;
 
-            cursorCtx.fillStyle = "rgba(255, 140, 0, 0.08)";
-            cursorCtx.fillRect(sx, sy, sw, sh);
+            cursorCtx.fillStyle = "rgba(255, 255, 255, 0.96)";
+            cursorCtx.fillRect(boxCx - boxW / 2, boxCy - boxH / 2, boxW, boxH);
 
-            cursorCtx.strokeStyle = "rgba(255, 140, 0, 0.95)";
-            cursorCtx.lineWidth = 2;
-            cursorCtx.setLineDash([8, 4]);
-            cursorCtx.strokeRect(sx, sy, sw, sh);
-            cursorCtx.setLineDash([]);
+            cursorCtx.fillStyle = "#000000";
+            cursorCtx.fillText(label, boxCx, boxCy);
 
-            const ox = imgToScreenX(0);
-            const oy = imgToScreenY(0);
-            const ow = imgToScreenW(editWidth);
-            const oh = imgToScreenH(editHeight);
-            cursorCtx.strokeStyle = "rgba(255, 255, 255, 0.5)";
-            cursorCtx.lineWidth = 1;
-            cursorCtx.setLineDash([2, 4]);
-            cursorCtx.strokeRect(ox, oy, ow, oh);
-            cursorCtx.setLineDash([]);
+            cursorCtx.textBaseline = "alphabetic";
 
-            if (s.snapped) {
-              cursorCtx.strokeStyle = "rgba(34, 197, 94, 0.95)";
-              cursorCtx.lineWidth = 3;
+            /* ★ 悬停高亮：把鼠标悬停到的边/角加粗描一遍，作为可拖拽提示 */
+            if (cropHoverEdge && !cropAdjusting && !isCropSelecting) {
+              cursorCtx.save();
               cursorCtx.setLineDash([]);
-
-              if (s.snapped.left) {
+              cursorCtx.strokeStyle = "rgba(80, 200, 255, 0.98)";
+              cursorCtx.lineWidth = 3.5;
+              const hE = cropHoverEdge;
+              if (hE.includes("l")) {
                 cursorCtx.beginPath();
                 cursorCtx.moveTo(sx, sy);
                 cursorCtx.lineTo(sx, sy + sh);
                 cursorCtx.stroke();
               }
-              if (s.snapped.right) {
+              if (hE.includes("r")) {
                 cursorCtx.beginPath();
                 cursorCtx.moveTo(sx + sw, sy);
                 cursorCtx.lineTo(sx + sw, sy + sh);
                 cursorCtx.stroke();
               }
-              if (s.snapped.top) {
+              if (hE.includes("t")) {
                 cursorCtx.beginPath();
                 cursorCtx.moveTo(sx, sy);
                 cursorCtx.lineTo(sx + sw, sy);
                 cursorCtx.stroke();
               }
-              if (s.snapped.bottom) {
+              if (hE.includes("b")) {
                 cursorCtx.beginPath();
                 cursorCtx.moveTo(sx, sy + sh);
                 cursorCtx.lineTo(sx + sw, sy + sh);
                 cursorCtx.stroke();
               }
+              cursorCtx.restore();
             }
 
-            cursorCtx.font = "bold 13px monospace";
-            cursorCtx.textAlign = "left";
-            const label = Math.round(s.w) + "×" + Math.round(s.h);
-            const tw = cursorCtx.measureText(label).width;
-            const lx = sx + sw - tw - 6;
-            const ly = sy + sh - 6;
+            /* ★ 磁吸提示：拖动吸附到图像边缘时，沿该边缘画绿色实线 */
+            /* ★ 磁吸提示：被吸附的选区边缘高亮（紫红，类似 PS 参考线）
+               画在【选区自己被吸附的那条边】上，直观看出哪条边吸住了。 */
+            if ((cropAdjusting || cropMovingCenter || isCropSelecting) && cropSnapActive) {
+              cursorCtx.save();
+              cursorCtx.setLineDash([]);
+              cursorCtx.strokeStyle = "rgba(255, 0, 170, 0.95)";
+              cursorCtx.lineWidth = 3;
+              cursorCtx.lineCap = "butt";
 
-            cursorCtx.fillStyle = "rgba(0, 0, 0, 0.75)";
-            cursorCtx.fillRect(lx - 4, ly - 12, tw + 8, 16);
-            cursorCtx.fillStyle = "rgba(255, 140, 0, 0.95)";
-            cursorCtx.fillText(label, lx, ly);
+              const selL = sx;
+              const selR = sx + sw;
+              const selT = sy;
+              const selB = sy + sh;
+              const ext = 6;
 
-            const totalPixels = s.w * s.h;
-            if (totalPixels > MAX_EXPAND_PIXELS) {
-              const warnLabel =
-                "⚠️ 超限 " + (totalPixels / 1000000).toFixed(1) + "M";
-              cursorCtx.font = "bold 11px monospace";
-              const ww = cursorCtx.measureText(warnLabel).width;
-              cursorCtx.fillStyle = "rgba(0, 0, 0, 0.85)";
-              cursorCtx.fillRect(sx + 6, sy + 6, ww + 8, 16);
-              cursorCtx.fillStyle = "rgba(255, 80, 80, 0.95)";
-              cursorCtx.fillText(warnLabel, sx + 10, sy + 18);
+              if (cropSnapActive.left) {
+                cursorCtx.beginPath();
+                cursorCtx.moveTo(selL, selT - ext);
+                cursorCtx.lineTo(selL, selB + ext);
+                cursorCtx.stroke();
+              }
+              if (cropSnapActive.right) {
+                cursorCtx.beginPath();
+                cursorCtx.moveTo(selR, selT - ext);
+                cursorCtx.lineTo(selR, selB + ext);
+                cursorCtx.stroke();
+              }
+              if (cropSnapActive.top) {
+                cursorCtx.beginPath();
+                cursorCtx.moveTo(selL - ext, selT);
+                cursorCtx.lineTo(selR + ext, selT);
+                cursorCtx.stroke();
+              }
+              if (cropSnapActive.bottom) {
+                cursorCtx.beginPath();
+                cursorCtx.moveTo(selL - ext, selB);
+                cursorCtx.lineTo(selR + ext, selB);
+                cursorCtx.stroke();
+              }
+              cursorCtx.restore();
             }
           }
 
@@ -4038,7 +4129,7 @@ color = applyColorAdjust(color);
             return;
           }
 
-          if (isCropModeActive || isExpandSelecting) {
+          if (isCropModeActive) {
             const crossSize = 22;
             cursorCtx.beginPath();
             cursorCtx.moveTo(mx - crossSize, my);
@@ -4373,6 +4464,12 @@ color = applyColorAdjust(color);
           scheduleRender(true);
         }
 
+        /**
+         * 裁切按钮的三种行为：
+         *   1) 未激活        → 进入裁切模式，等待拖拽选区（图像内外均可）
+         *   2) 已激活且有选区 → 提交裁切（内部裁切 / 外部扩图 / 截断），退出模式
+         *   3) 已激活无选区   → 退出裁切模式
+         */
         window.toggleCropMode = function () {
           if (!isCropModeActive) {
             isCropModeActive = true;
@@ -4381,99 +4478,257 @@ color = applyColorAdjust(color);
               b.classList.remove("active", "doodle-active");
             });
             cropSelection = null;
+            cropAdjusting = false;
+            cropAdjustEdge = null;
             drawSelectionOverlay();
-            showToast("✂️ 在画面上拖拽框选区域，松开即裁切");
-          } else {
+            showToast("✂️ 拖拽框选：图像内=裁切，图像外=扩图，松开后可拖边框微调");
+            return;
+          }
+
+          /* 已有有效选区 → 提交 */
+          const sel = cropSelection;
+          const selW = sel ? Math.round(Math.abs(sel.w)) : 0;
+          const selH = sel ? Math.round(Math.abs(sel.h)) : 0;
+          if (sel && selW >= 5 && selH >= 5) {
             isCropModeActive = false;
             cropBtn.classList.remove("active-crop");
-            cropSelection = null;
-            drawSelectionOverlay();
-            showToast("✂️ 已退出裁切模式");
+            cropAdjusting = false;
+            cropAdjustEdge = null;
+            applyCrop(sel);      /* 内部会清空 cropSelection 并重建纹理 */
+            return;
           }
+
+          /* 没有选区（或选区太小）→ 直接退出 */
+          isCropModeActive = false;
+          cropBtn.classList.remove("active-crop");
+          cropSelection = null;
+          cropAdjusting = false;
+          cropAdjustEdge = null;
+          drawSelectionOverlay();
+          showToast("✂️ 已退出裁切模式");
         };
 
-        function cropImageData(source, x, y, w, h) {
-          const srcW = source.width;
-          const srcH = source.height;
-          const result = new ImageData(w, h);
-          const src = source.data;
-          const dst = result.data;
-
-          for (let dy = 0; dy < h; dy++) {
-            const srcRow = (y + dy) * srcW + x;
-            const dstRow = dy * w;
-            for (let dx = 0; dx < w; dx++) {
-              const si = (srcRow + dx) * 4;
-              const di = (dstRow + dx) * 4;
-              dst[di] = src[si];
-              dst[di + 1] = src[si + 1];
-              dst[di + 2] = src[si + 2];
-              dst[di + 3] = src[si + 3];
-            }
+        /**
+         * 按悬停到的边/角设置鼠标样式，反馈「可以拖这条边」。
+         */
+        function applyCropHoverCursor(edge) {
+          if (!cursorCanvas) return;
+          if (!edge) {
+            cursorCanvas.style.cursor = "";
+            return;
           }
-          return result;
+          if (edge === "l" || edge === "r") cursorCanvas.style.cursor = "ew-resize";
+          else if (edge === "t" || edge === "b") cursorCanvas.style.cursor = "ns-resize";
+          else if (edge === "tl" || edge === "br") cursorCanvas.style.cursor = "nwse-resize";
+          else cursorCanvas.style.cursor = "nesw-resize";
         }
 
-        function doCrop(sel) {
-          const x = Math.max(0, Math.floor(sel.x));
-          const y = Math.max(0, Math.floor(sel.y));
-          const w = Math.min(editWidth - x, Math.floor(sel.w));
-          const h = Math.min(editHeight - y, Math.floor(sel.h));
+        /**
+         * 判断点 (x,y) 是否命中裁切选区的边框。
+         * 返回 'l' | 'r' | 't' | 'b' | 'tl' | 'tr' | 'bl' | 'br'，未命中返回 null。
+         * 容差按画布像素给（CROP_HIT_TOL），放大后更容易点中。
+         */
+        function hitCropEdge(x, y, sel) {
+          const x0 = Math.min(sel.x, sel.x + sel.w);
+          const x1 = Math.max(sel.x, sel.x + sel.w);
+          const y0 = Math.min(sel.y, sel.y + sel.h);
+          const y1 = Math.max(sel.y, sel.y + sel.h);
 
-          if (w < 10 || h < 10) {
-            showToast("❌ 裁切区域太小 (至少10×10)");
+          /* 容差随缩放变化：视图缩得越小，像素越密，容差相应放大 */
+          const z = typeof zoom === "number" && zoom > 0 ? zoom : 1;
+          const tol = Math.max(3, CROP_HIT_TOL / z);
+
+          const nearL = Math.abs(x - x0) <= tol;
+          const nearR = Math.abs(x - x1) <= tol;
+          const nearT = Math.abs(y - y0) <= tol;
+          const nearB = Math.abs(y - y1) <= tol;
+
+          const inX = x >= x0 - tol && x <= x1 + tol;
+          const inY = y >= y0 - tol && y <= y1 + tol;
+
+          /* 角优先 */
+          if (nearL && nearT) return "tl";
+          if (nearR && nearT) return "tr";
+          if (nearL && nearB) return "bl";
+          if (nearR && nearB) return "br";
+          /* 边：要求落在该边的范围内 */
+          if (nearL && inY) return "l";
+          if (nearR && inY) return "r";
+          if (nearT && inX) return "t";
+          if (nearB && inX) return "b";
+          return null;
+        }
+
+        /**
+         * ★ 统一的裁切/扩图提交。
+         *
+         * 以「选区」为最终输出画布：
+         *   - 选区完全在图像内  → 纯裁切
+         *   - 选区完全在图像外  → 纯扩图
+         *   - 选区与图像相交    → 裁切 + 扩图（截断）
+         * 输出尺寸恒等于选区尺寸，扩图区填黑、遮罩置 255（需重绘）。
+         *
+         * 之前裁切与扩图是两套独立实现（doCrop / doExpand），
+         * 且扩图只能靠 Ctrl 键触发，导致不知道快捷键时无法扩图。
+         * 现在合并为一处，由选区几何自动决定行为。
+         */
+        function applyCrop(sel) {
+          /* 选区允许越界，但必须是有效矩形 */
+          const x0 = Math.round(Math.min(sel.x, sel.x + sel.w));
+          const y0 = Math.round(Math.min(sel.y, sel.y + sel.h));
+          const selW = Math.round(Math.abs(sel.w));
+          const selH = Math.round(Math.abs(sel.h));
+
+          if (selW < 5 || selH < 5) {
+            showToast("❌ 裁切区域太小 (至少 5×5)");
+            return;
+          }
+
+          /* 超大画布保护（扩图可能远大于原图） */
+          if (selW * selH > MAX_EXPAND_PIXELS) {
+            showToast(
+              `❌ 输出尺寸超限: ${selW}×${selH} ` +
+              `(${((selW * selH) / 1000000).toFixed(1)}M > ${MAX_EXPAND_PIXELS / 1000000}M)`,
+            );
+            return;
+          }
+
+          const sameRect =
+            x0 === 0 && y0 === 0 &&
+            selW === editWidth && selH === editHeight;
+          if (sameRect) {
+            showToast("💡 选区与原图相同，无需裁切");
             return;
           }
 
           showProcessing("✂️ 裁切中...");
 
+          /* 在改写 editWidth/editHeight 之前记录原尺寸，用于判定行为类型与提示文案 */
+          const oldW = editWidth;
+          const oldH = editHeight;
+          const hasCropIn =
+            x0 < oldW && y0 < oldH && x0 + selW > 0 && y0 + selH > 0;
+          const fullyInside =
+            x0 >= 0 && y0 >= 0 && x0 + selW <= oldW && y0 + selH <= oldH;
+          let kindMsg;
+          if (fullyInside) {
+            kindMsg = `✅ 裁切完成: ${oldW}×${oldH} → ${selW}×${selH}`;
+          } else if (!hasCropIn) {
+            kindMsg = `✅ 扩图完成: ${oldW}×${oldH} → ${selW}×${selH}`;
+          } else {
+            kindMsg = `✅ 裁切+扩图完成: ${oldW}×${oldH} → ${selW}×${selH}`;
+          }
+
           setTimeout(() => {
             try {
-              editImageData = cropImageData(editImageData, x, y, w, h);
+              /* 原图在新画布中的落点：offsetX/offsetY 可为负（表示左侧/上方被截断） */
+              const offsetX = -x0;
+              const offsetY = -y0;
 
-              if (maskData) {
-                maskData = cropImageData(maskData, x, y, w, h);
-              } else {
-                maskData = new ImageData(w, h);
-                for (let i = 0; i < maskData.data.length; i++)
-                  maskData.data[i] = 0;
-              }
-
-              if (doodleLayerData) {
-                doodleLayerData = cropImageData(doodleLayerData, x, y, w, h);
-              } else {
-                doodleLayerData = new ImageData(w, h);
-                for (let i = 0; i < doodleLayerData.data.length; i += 4) {
-                  doodleLayerData.data[i] = 0;
-                  doodleLayerData.data[i + 1] = 0;
-                  doodleLayerData.data[i + 2] = 0;
-                  doodleLayerData.data[i + 3] = 0;
+              /* ---- 1) 图像：新画布内逐像素取源，越界填黑 ---- */
+              const newEdit = new ImageData(selW, selH);
+              const ed = newEdit.data;
+              const src = editImageData.data;
+              for (let y = 0; y < selH; y++) {
+                const sy = y - offsetY;
+                for (let x = 0; x < selW; x++) {
+                  const di = (y * selW + x) * 4;
+                  const sx = x - offsetX;
+                  if (sx >= 0 && sx < editWidth && sy >= 0 && sy < editHeight) {
+                    const si = (sy * editWidth + sx) * 4;
+                    ed[di] = src[si];
+                    ed[di + 1] = src[si + 1];
+                    ed[di + 2] = src[si + 2];
+                    ed[di + 3] = 255;
+                  } else {
+                    /* 扩图区：填黑，不透明 */
+                    ed[di] = 0;
+                    ed[di + 1] = 0;
+                    ed[di + 2] = 0;
+                    ed[di + 3] = 255;
+                  }
                 }
               }
 
-              editWidth = w;
-              editHeight = h;
+              /* ---- 2) 遮罩：图像内沿用原遮罩，扩图区置 255 ---- */
+              const newMask = new ImageData(selW, selH);
+              const md = newMask.data;
+              const msrc = maskData ? maskData.data : null;
+              for (let y = 0; y < selH; y++) {
+                const sy = y - offsetY;
+                for (let x = 0; x < selW; x++) {
+                  const di = (y * selW + x) * 4;
+                  const sx = x - offsetX;
+                  const inImg = sx >= 0 && sx < editWidth && sy >= 0 && sy < editHeight;
+                  let v;
+                  if (!inImg) {
+                    v = 255;                       /* 扩图区：需要重绘 */
+                  } else if (msrc) {
+                    v = msrc[(sy * editWidth + sx) * 4];
+                  } else {
+                    v = 0;
+                  }
+                  md[di] = v;
+                  md[di + 1] = v;
+                  md[di + 2] = v;
+                  md[di + 3] = 255;
+                }
+              }
+
+              /* ---- 3) 涂鸦层：同样跟随，扩图区透明 ---- */
+              const newDoodle = new ImageData(selW, selH);
+              const dd = newDoodle.data;
+              const dsrc = doodleLayerData ? doodleLayerData.data : null;
+              for (let y = 0; y < selH; y++) {
+                const sy = y - offsetY;
+                for (let x = 0; x < selW; x++) {
+                  const di = (y * selW + x) * 4;
+                  const sx = x - offsetX;
+                  if (dsrc && sx >= 0 && sx < editWidth && sy >= 0 && sy < editHeight) {
+                    const si = (sy * editWidth + sx) * 4;
+                    dd[di] = dsrc[si];
+                    dd[di + 1] = dsrc[si + 1];
+                    dd[di + 2] = dsrc[si + 2];
+                    dd[di + 3] = dsrc[si + 3];
+                  } else {
+                    dd[di] = 0;
+                    dd[di + 1] = 0;
+                    dd[di + 2] = 0;
+                    dd[di + 3] = 0;
+                  }
+                }
+              }
+
+              editImageData = newEdit;
+              maskData = newMask;
+              doodleLayerData = newDoodle;
+              editWidth = selW;
+              editHeight = selH;
 
               originalImageData = new ImageData(
                 new Uint8ClampedArray(editImageData.data),
-                w,
-                h,
+                selW,
+                selH,
               );
 
               autoColorStats = computeAutoColorStats(editImageData);
 
-              pushUndo();
+              /* 提交后退出裁切选区 */
+              cropSelection = null;
+              isCropSelecting = false;
+              cropAdjusting = false;
+              cropAdjustEdge = null;
 
+              pushUndo();
               rebuildTextures();
               updateUI();
               applyZoomAndRender();
-              cropSelection = null;
               drawSelectionOverlay();
 
               markEditedAfterResize();
 
               hideProcessing();
-              showToast(`✅ 裁切完成: ${w}×${h}`);
+              showToast(kindMsg);
             } catch (err) {
               console.error("裁切错误:", err);
               hideProcessing();
@@ -4521,6 +4776,70 @@ color = applyColorAdjust(color);
           }
 
           return { x: x0, y: y0, w: side, h: side, isSquare: true };
+        }
+
+        /**
+         * ★ 拖动选区边框时的边缘磁吸。
+         * 只对「被拖动的那条边」做判断：靠近图像边缘（0 或 editWidth/editHeight）时吸附，
+         * 未拖动的边保持原值，避免误吸附。
+         */
+        /* ============================================================
+         * ★ 裁切框中心十字：点击可拖动整个选区
+         * 尺寸随框体变化 (w+h)/20，并做上下限约束。
+         * ============================================================ */
+        function getCropCenterCrossSize(sel) {
+          if (!sel) return 0;
+          const raw = (sel.w + sel.h) / 20;
+          return Math.max(16, Math.min(80, raw));
+        }
+
+        /* 把选区中心换算成页面坐标，并判断鼠标是否落在中心十字上
+           ★ 必须用 glCanvas.getBoundingClientRect，与 e.clientX/Y 同基准 */
+        function hitCropCenter(clientX, clientY, sel) {
+          if (!sel || sel.w <= 0 || sel.h <= 0) return null;
+
+          const glRect = glCanvas.getBoundingClientRect();
+          if (glRect.width <= 0 || glRect.height <= 0) return null;
+
+          const scaleX = glRect.width / Math.max(editWidth, 1);
+          const scaleY = glRect.height / Math.max(editHeight, 1);
+
+          const cxImg = sel.x + sel.w / 2;
+          const cyImg = sel.y + sel.h / 2;
+          const cx = glRect.left + cxImg * scaleX;
+          const cy = glRect.top + cyImg * scaleY;
+
+          const size = getCropCenterCrossSize(sel);
+          const r = Math.max((size / 2) * scaleX, (size / 2) * scaleY);
+          const hitR = Math.max(r, 10);
+
+          const dx = clientX - cx;
+          const dy = clientY - cy;
+          if (dx * dx + dy * dy <= hitR * hitR) {
+            return { cx: cx, cy: cy, r: r };
+          }
+          return null;
+        }
+
+        function snapCropEdge(x0, y0, x1, y1, edge) {
+          const snap = { left: false, right: false, top: false, bottom: false };
+          let L = x0, R = x1, T = y0, B = y1;
+          const th = CROP_SNAP_THRESHOLD;
+
+          if (edge.includes("l") && Math.abs(L - 0) <= th) { L = 0; snap.left = true; }
+          if (edge.includes("r") && Math.abs(R - editWidth) <= th) { R = editWidth; snap.right = true; }
+          if (edge.includes("t") && Math.abs(T - 0) <= th) { T = 0; snap.top = true; }
+          if (edge.includes("b") && Math.abs(B - editHeight) <= th) { B = editHeight; snap.bottom = true; }
+
+          return {
+            sel: {
+              x: Math.min(L, R),
+              y: Math.min(T, B),
+              w: Math.abs(R - L),
+              h: Math.abs(B - T),
+            },
+            snapped: snap,
+          };
         }
 
         function applyMagnetSnap(x1, y1, x2, y2, origW, origH) {
@@ -5924,29 +6243,46 @@ color = applyColorAdjust(color);
             return;
           }
 
-          if (e.ctrlKey) {
+          /* ★ 裁切模式：去掉原来的 Ctrl 扩图分支。
+             以前只有按 Ctrl 才能拖出越界选区（扩图/截断），不知道快捷键就无法扩图。
+             现在统一为：只要处于裁切模式，任何位置按下拖动都进入选区绘制，
+             选区可以随意越界，由 applyCrop 按几何关系自动决定裁切/扩图/两者。 */
+          if (isCropModeActive) {
             e.preventDefault();
-            isExpandSelecting = true;
-            expandStartX = x;
-            expandStartY = y;
-            expandSelection = { x: x, y: y, w: 0, h: 0 };
 
-            if (isCropModeActive) {
-              isCropModeActive = false;
-              cropBtn.classList.remove("active-crop");
-              cropSelection = null;
+            /* 优先判断是否按在现有选区的中心十字上 → 整体平移 */
+            if (cropSelection) {
+              const centerHit = hitCropCenter(
+                e.clientX !== undefined ? e.clientX : lastMouseClientX,
+                e.clientY !== undefined ? e.clientY : lastMouseClientY,
+                cropSelection
+              );
+              if (centerHit) {
+                cropMovingCenter = true;
+                cropMoveStart = { sel: { ...cropSelection }, px: x, py: y };
+                cropSnapActive = null;
+                return;
+              }
             }
 
-            if (expandModeBadge) expandModeBadge.classList.add("active");
-            drawSelectionOverlay();
-            return;
-          }
+            /* 优先判断是否按在现有选区的边框上 → 进入微调 */
+            if (cropSelection) {
+              const edge = hitCropEdge(x, y, cropSelection);
+              if (edge) {
+                cropAdjusting = true;
+                cropAdjustEdge = edge;
+                cropAdjustStart = { ...cropSelection };
+                cropAdjustPt = { x, y };
+                return;
+              }
+            }
 
-          if (isCropModeActive) {
+            /* 否则重新拉一个新选区（可越界） */
             isCropSelecting = true;
             cropStartX = x;
             cropStartY = y;
             cropSelection = { x: x, y: y, w: 0, h: 0 };
+            drawSelectionOverlay();
             return;
           }
 
@@ -6016,9 +6352,20 @@ color = applyColorAdjust(color);
             isSelecting ||
             isDoodleSelecting ||
             isCropSelecting ||
-            isExpandSelecting;
+            cropAdjusting;
 
           if (!inWrapper && !isDraggingAny) {
+            /* ★ 裁切模式下移出画布（如移到右侧按钮区）：
+               不清空覆盖层，否则选区虚线会「视觉消失」。
+               只清悬停高亮并重绘选区，让边框与尺寸标注继续可见。 */
+            if (isCropModeActive && cropSelection) {
+              if (cropHoverEdge) {
+                cropHoverEdge = null;
+                applyCropHoverCursor(null);
+              }
+              drawSelectionOverlay();
+              return;
+            }
             clearCursor();
             return;
           }
@@ -6026,6 +6373,33 @@ color = applyColorAdjust(color);
           const pos = getCanvasCoords(e);
           const x = Math.round(pos.x),
             y = Math.round(pos.y);
+
+          /* ★ 悬停提示：裁切模式下、未在拖动时，检测是否悬停在选区边框上，
+             用于高亮该边框并把鼠标换成对应方向的缩放光标。 */
+          if (isCropModeActive && !cropAdjusting && !cropMovingCenter && !isCropSelecting) {
+            const centerHover = cropSelection
+              ? hitCropCenter(e.clientX, e.clientY, cropSelection)
+              : null;
+
+            if (centerHover) {
+              if (!cropCenterHover) cropCenterHover = true;
+              if (cropHoverEdge) {
+                cropHoverEdge = null;
+                applyCropHoverCursor(null);
+              }
+              try { getCursorHost().style.cursor = "move"; } catch (err) {}
+            } else {
+              if (cropCenterHover) cropCenterHover = false;
+              const hover = cropSelection ? hitCropEdge(x, y, cropSelection) : null;
+              if (hover !== cropHoverEdge) {
+                cropHoverEdge = hover;
+                applyCropHoverCursor(hover);
+              }
+            }
+          } else if (cropHoverEdge) {
+            cropHoverEdge = null;
+            applyCropHoverCursor(null);
+          }
 
           drawAllOverlay(e.clientX, e.clientY);
 
@@ -6038,32 +6412,100 @@ color = applyColorAdjust(color);
             return;
           }
 
-          if (isExpandSelecting) {
-            const snapped = applyMagnetSnap(
-              expandStartX,
-              expandStartY,
-              x,
-              y,
-              editWidth,
-              editHeight,
-            );
-            expandSelection = {
-              x: snapped.x,
-              y: snapped.y,
-              w: snapped.w,
-              h: snapped.h,
-              snapped: snapped.snapped,
-            };
+          /* ★ 扩图选区拖拽分支已移除：
+             Ctrl 扩图并入裁切后，越界选区由 isCropModeActive 分支统一处理。 */
+
+          /* ★ 拖动中心十字：整体平移选区
+             左右/上下同时靠近两条边时，只取更近的那条吸附。 */
+          if (cropMovingCenter && isCropModeActive && cropMoveStart) {
+            const dx = x - cropMoveStart.px;
+            const dy = y - cropMoveStart.py;
+            const s0 = cropMoveStart.sel;
+
+            let nx = s0.x + dx;
+            let ny = s0.y + dy;
+
+            const dLeft = Math.abs(nx - 0);
+            const dRight = Math.abs(nx + s0.w - editWidth);
+            const dTop = Math.abs(ny - 0);
+            const dBottom = Math.abs(ny + s0.h - editHeight);
+
+            const snapFlags = { left: false, right: false, top: false, bottom: false };
+            const th = CROP_SNAP_THRESHOLD;
+
+            if (dLeft <= th || dRight <= th) {
+              if (dLeft <= dRight) { nx = 0; snapFlags.left = true; }
+              else { nx = editWidth - s0.w; snapFlags.right = true; }
+            }
+            if (dTop <= th || dBottom <= th) {
+              if (dTop <= dBottom) { ny = 0; snapFlags.top = true; }
+              else { ny = editHeight - s0.h; snapFlags.bottom = true; }
+            }
+
+            cropSnapActive = snapFlags;
+            cropSelection = { x: nx, y: ny, w: s0.w, h: s0.h };
+            drawAllOverlay(e.clientX, e.clientY);
+            return;
+          }
+
+          /* ★ 拖动选区边框微调 */
+          if (cropAdjusting && isCropModeActive && cropAdjustStart) {
+            const dx = x - cropAdjustPt.x;
+            const dy = y - cropAdjustPt.y;
+            const s = cropAdjustStart;
+            let x0 = s.x, y0 = s.y, x1 = s.x + s.w, y1 = s.y + s.h;
+            const e2 = cropAdjustEdge;
+            if (e2.includes("l")) x0 = s.x + dx;
+            if (e2.includes("r")) x1 = s.x + s.w + dx;
+            if (e2.includes("t")) y0 = s.y + dy;
+            if (e2.includes("b")) y1 = s.y + s.h + dy;
+
+            /* 靠近图像边缘时吸附，并记录吸附状态用于高亮 */
+            const snapRes = snapCropEdge(x0, y0, x1, y1, e2);
+            cropSnapActive = snapRes.snapped;
+            cropSelection = snapRes.sel;
             drawAllOverlay(e.clientX, e.clientY);
             return;
           }
 
           if (isCropSelecting && isCropModeActive) {
+            /* ★ 初始拖拽也支持吸附：起点固定，只有跟随鼠标的那条边参与 */
+            let x1 = x, y1 = y;
+
+            const snapFlags = { left: false, right: false, top: false, bottom: false };
+            const th = CROP_SNAP_THRESHOLD;
+
+            const movingRight = x >= cropStartX;
+            const movingBottom = y >= cropStartY;
+
+            if (movingRight) {
+              if (Math.abs(x - editWidth) <= th) { x1 = editWidth; snapFlags.right = true; }
+              else if (Math.abs(x - 0) <= th) { x1 = 0; snapFlags.left = true; }
+            } else {
+              if (Math.abs(x - 0) <= th) { x1 = 0; snapFlags.left = true; }
+              else if (Math.abs(x - editWidth) <= th) { x1 = editWidth; snapFlags.right = true; }
+            }
+
+            if (movingBottom) {
+              if (Math.abs(y - editHeight) <= th) { y1 = editHeight; snapFlags.bottom = true; }
+              else if (Math.abs(y - 0) <= th) { y1 = 0; snapFlags.top = true; }
+            } else {
+              if (Math.abs(y - 0) <= th) { y1 = 0; snapFlags.top = true; }
+              else if (Math.abs(y - editHeight) <= th) { y1 = editHeight; snapFlags.bottom = true; }
+            }
+
+            if (Math.abs(cropStartX - 0) <= th) snapFlags.left = true;
+            if (Math.abs(cropStartX - editWidth) <= th) snapFlags.right = true;
+            if (Math.abs(cropStartY - 0) <= th) snapFlags.top = true;
+            if (Math.abs(cropStartY - editHeight) <= th) snapFlags.bottom = true;
+
+            cropSnapActive = snapFlags;
+
             cropSelection = {
-              x: Math.min(cropStartX, x),
-              y: Math.min(cropStartY, y),
-              w: Math.abs(x - cropStartX),
-              h: Math.abs(y - cropStartY),
+              x: Math.min(cropStartX, x1),
+              y: Math.min(cropStartY, y1),
+              w: Math.abs(x1 - cropStartX),
+              h: Math.abs(y1 - cropStartY),
             };
             drawAllOverlay(e.clientX, e.clientY);
             return;
@@ -6128,28 +6570,32 @@ color = applyColorAdjust(color);
             return;
           }
 
-          if (isExpandSelecting) {
-            isExpandSelecting = false;
-            if (expandModeBadge) expandModeBadge.classList.remove("active");
+          /* ★ 扩图松开分支已移除：扩图统一走裁切的提交路径（applyCrop）。 */
 
-            if (
-              expandSelection &&
-              expandSelection.w > 5 &&
-              expandSelection.h > 5
-            ) {
-              doExpand(expandSelection);
-            } else {
-              expandSelection = null;
-              drawSelectionOverlay();
-              showToast("🖼️ 扩图区域太小，请至少 5×5 像素");
-            }
+          /* ★ 松开后不再立刻裁切：保留虚线选区，让用户可以拖边框微调构图，
+             直到再次点击「裁切图像」按钮才真正提交（见 toggleCropMode）。 */
+          if (cropMovingCenter) {
+            cropMovingCenter = false;
+            cropMoveStart = null;
+            cropSnapActive = null;
+            drawSelectionOverlay();
+            return;
+          }
+
+          if (cropAdjusting) {
+            cropAdjusting = false;
+            cropAdjustEdge = null;
+            cropAdjustStart = null;
+            drawSelectionOverlay();
             return;
           }
 
           if (isCropSelecting && isCropModeActive) {
             isCropSelecting = false;
             if (cropSelection && cropSelection.w > 5 && cropSelection.h > 5) {
-              doCrop(cropSelection);
+              /* 保留选区，提示如何继续 */
+              drawSelectionOverlay();
+              showToast("✂️ 可拖动虚线边框微调，再次点击「快速裁切」完成裁切");
             } else {
               cropSelection = null;
               drawSelectionOverlay();
@@ -6223,9 +6669,19 @@ color = applyColorAdjust(color);
         }
 
         function onMouseLeave() {
+          /* ★ 裁切模式下鼠标移出画布（如移到右侧按钮区）：
+             只清掉悬停高亮与光标，保留选区虚线和尺寸标注。
+             原来这里会走到 clearCursor() 把整个覆盖层擦掉，
+             造成「边框视觉消失但其实还在」的困惑。 */
+          if (isCropModeActive && cropSelection && !isCropSelecting && !cropAdjusting) {
+            cropHoverEdge = null;
+            applyCropHoverCursor(null);
+            drawSelectionOverlay();
+            return;
+          }
+
           if (
-            isExpandSelecting ||
-            isCropSelecting ||
+            cropAdjusting ||
             isSelecting ||
             isDoodleSelecting
           ) {
@@ -6277,10 +6733,11 @@ color = applyColorAdjust(color);
           if (isCropSelecting) {
             isCropSelecting = false;
           }
-          if (isExpandSelecting) {
-            isExpandSelecting = false;
-            expandSelection = null;
-            if (expandModeBadge) expandModeBadge.classList.remove("active");
+          if (cropAdjusting) {
+            cropAdjusting = false;
+            cropAdjustEdge = null;
+            cropAdjustStart = null;
+            cropSnapActive = null;
           }
           clearCursor();
         }
@@ -8160,19 +8617,14 @@ color = applyColorAdjust(color);
           }
 
           if (e.key === "Escape") {
-            if (isExpandSelecting) {
-              isExpandSelecting = false;
-              expandSelection = null;
-              if (expandModeBadge) expandModeBadge.classList.remove("active");
-              drawSelectionOverlay();
-              showToast("🖼️ 已取消扩图");
-              e.preventDefault();
-              return;
-            }
             if (isCropModeActive) {
               isCropModeActive = false;
               cropBtn.classList.remove("active-crop");
               cropSelection = null;
+              cropAdjusting = false;
+              cropAdjustEdge = null;
+              cropAdjustStart = null;
+              isCropSelecting = false;
               drawSelectionOverlay();
               showToast("✂️ 已退出裁切模式");
               e.preventDefault();
@@ -8263,22 +8715,34 @@ color = applyColorAdjust(color);
             e.preventDefault();
             const oldZoom = zoom;
 
-            const zoomFactor = e.deltaY > 0 ? 1 / 1.15 : 1.15;
-            let newZoom = oldZoom * zoomFactor;
-            newZoom = Math.max(0.1, Math.min(5, newZoom));
+            /* ★ 以画布中心为基准缩放
+               ------------------------------------------------------------
+               原来是「以鼠标位置为锚点」缩放，但那份换算引入了偏移误差，
+               实际用起来画面会往一侧跑，不如中心缩放稳。
+               这里改为简单的按比例缩放平移量：
+                 · panX/panY 与 zoom 同步按 ratio 缩放
+                 · 缩放前后画面中心保持在原处
+               这是与本地版本一致的行为，操作感更可预期。 */
+            const WHEEL_ZOOM_STEP = 1.2;
+
+            /* 用 deltaY 的绝对值估算滚动强度，限制在温和范围
+               deltaMode: 0=像素 1=行 2=页，统一换算成「步数」 */
+            let raw = Math.abs(e.deltaY);
+            if (e.deltaMode === 1) raw *= 16;
+            else if (e.deltaMode === 2) raw *= 100;
+            const steps = Math.min(3, Math.max(0.5, raw / 100));
+            const factor = Math.pow(WHEEL_ZOOM_STEP, steps);
+
+            const newZoom = e.deltaY > 0
+              ? Math.max(0.1, Math.min(5, oldZoom / factor))
+              : Math.max(0.1, Math.min(5, oldZoom * factor));
 
             if (Math.abs(newZoom - oldZoom) < 1e-6) return;
 
-            const elRect = canvasContainer.getBoundingClientRect();
-            const cxScreen = elRect.left + elRect.width / 2 - panX;
-            const cyScreen = elRect.top + elRect.height / 2 - panY;
-
-            const dx = e.clientX - cxScreen;
-            const dy = e.clientY - cyScreen;
-
+            /* 平移量与缩放同步，保证画面中心不移动 */
             const ratio = newZoom / oldZoom;
-            panX = panX * ratio + dx * (1 - ratio);
-            panY = panY * ratio + dy * (1 - ratio);
+            panX = panX * ratio;
+            panY = panY * ratio;
 
             zoom = newZoom;
             applyZoom();
