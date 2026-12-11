@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BLUEBOX ComfyUI 图像生成链路系统 V1.0 — 图像编辑器</title>
+    <title>BLUEBOX ComfyUI 图像生成链路系统 V0.1 — 图像编辑器</title>
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>"
@@ -110,7 +110,8 @@
         box-shadow: 0 4px 16px rgba(255, 165, 0, 0.15);
         transform: translateY(-1px);
       }
-      
+
+      /* 涂鸦半透明按钮 */
       .mask-action-btn.doodle-alpha {
         background: var(--btn-bg);
         border: 1px solid var(--btn-border);
@@ -311,9 +312,15 @@
         display: inline-block;
         transform-origin: center center;
       }
+      /* ★ 画布不加圆角
+         ------------------------------------------------------------
+         原来这里写了 border-radius: 8px，是纯显示层的装饰效果，
+         像素数据本身并没有变圆。
+         但裁切后图片尺寸变化、画布铺满视口时，四角就会被裁成弧形，
+         看起来像「裁切把图片变成了圆角」，容易让人误以为输出受影响。
+         这里去掉圆角，画布与图像边界保持方正，所见即所得。 */
       .mask-canvas-wrapper canvas {
         display: block;
-        border-radius: 8px;
         box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
       }
       #glCanvas {
@@ -949,7 +956,8 @@
       ::-webkit-scrollbar-thumb:hover {
         background: rgba(255, 255, 255, 0.15);
       }
-      
+
+      /* 缩放控件 */
       .resize-control-group {
         display: flex;
         flex-direction: column;
@@ -1060,113 +1068,112 @@
         box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
       }
 
-      .rotate-dialog-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.6);
-        backdrop-filter: blur(8px);
-        z-index: 99999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .rotate-dialog-box {
-        background: rgba(40, 40, 45, 0.85);
-        backdrop-filter: blur(24px) saturate(180%);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 18px;
-        padding: 28px 32px 24px;
-        width: 340px;
-        box-shadow:
-          0 20px 60px rgba(0, 0, 0, 0.6),
-          inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        color: #fff;
-        font-family: inherit;
-      }
-      .rotate-dialog-box .rotate-title {
-        font-size: 17px;
-        font-weight: 600;
-        margin-bottom: 18px;
-        text-align: center;
-        letter-spacing: 0.5px;
-      }
-      .rotate-dialog-box .rotate-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 16px;
-      }
-      .rotate-dialog-box .rotate-row label {
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.6);
-        white-space: nowrap;
-      }
-      .rotate-dialog-box .rotate-angle-input {
-        flex: 1;
-        min-width: 0;
-        padding: 8px 12px;
-        font-size: 15px;
-        font-family: monospace;
-        color: #fff;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        outline: none;
-        transition: all 0.2s ease;
-        -moz-appearance: textfield;
-        appearance: textfield;
-      }
-      .rotate-dialog-box .rotate-angle-input:focus {
-        border-color: rgba(255, 165, 0, 0.5);
-        background: rgba(255, 165, 0, 0.08);
-      }
-      .rotate-dialog-box .rotate-angle-input::-webkit-outer-spin-button,
-      .rotate-dialog-box .rotate-angle-input::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-      .rotate-dialog-box .rotate-hint {
-        font-size: 11px;
-        color: rgba(255, 255, 255, 0.35);
-        text-align: center;
-        margin-bottom: 18px;
-        line-height: 1.5;
-      }
-      .rotate-dialog-box .rotate-btn-group {
-        display: flex;
-        gap: 12px;
-        justify-content: center;
-      }
-      .rotate-dialog-box .rotate-btn-group button {
-        padding: 9px 26px;
-        font-size: 14px;
-        font-weight: 600;
-        border-radius: 10px;
-        cursor: pointer;
-        font-family: inherit;
-        transition: all 0.2s ease;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-      }
-      .rotate-dialog-box .rotate-btn-ok {
-        background: linear-gradient(135deg, #22c55e, #16a34a);
-        color: #fff;
-        box-shadow: 0 4px 20px rgba(34, 197, 94, 0.3);
-      }
-      .rotate-dialog-box .rotate-btn-ok:hover {
-        transform: scale(1.04);
-      }
-      .rotate-dialog-box .rotate-btn-cancel {
-        background: rgba(255, 255, 255, 0.06);
-        color: #fff;
-      }
-      .rotate-dialog-box .rotate-btn-cancel:hover {
-        background: rgba(255, 255, 255, 0.15);
-      }
+.rotate-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rotate-dialog-box {
+  background: rgba(40, 40, 45, 0.85);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 28px 32px 24px;
+  width: 340px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+}
+.rotate-dialog-box .rotate-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 18px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+.rotate-dialog-box .rotate-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.rotate-dialog-box .rotate-row label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+.rotate-dialog-box .rotate-angle-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-family: monospace;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  outline: none;
+  transition: all 0.2s ease;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.rotate-dialog-box .rotate-angle-input:focus {
+  border-color: rgba(255, 165, 0, 0.5);
+  background: rgba(255, 165, 0, 0.08);
+}
+.rotate-dialog-box .rotate-angle-input::-webkit-outer-spin-button,
+.rotate-dialog-box .rotate-angle-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.rotate-dialog-box .rotate-hint {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+  text-align: center;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.rotate-dialog-box .rotate-btn-group {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.rotate-dialog-box .rotate-btn-group button {
+  padding: 9px 26px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rotate-dialog-box .rotate-btn-ok {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(34, 197, 94, 0.3);
+}
+.rotate-dialog-box .rotate-btn-ok:hover {
+  transform: scale(1.04);
+}
+.rotate-dialog-box .rotate-btn-cancel {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.rotate-dialog-box .rotate-btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
     </style>
   </head>
   <body>
     <div class="mask-toolbar">
-      <div class="brand">BLUEBOX<span>v1.0</span></div>
+      <div class="brand">BLUEBOX<span>v0.1</span></div>
       <div class="bb-history-group">
         <button
           class="mask-tool-btn"
@@ -1589,26 +1596,10 @@
       </div>
 
       <div class="mask-side-panel">
+        <!-- ★ 已移除「统计」标题行与「历史步数」行：
+             这两项对实际操作没有指导意义，占用的垂直空间却不少。
+             尺寸信息（编辑尺寸 / 原始尺寸）保留，因为裁切、缩放时需要参考。 -->
         <div class="mask-panel-section">
-          <div class="mask-panel-title">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="lucide lucide-chart-bar-decreasing preview-icon"
-            >
-              <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-              <path d="M7 11h8" />
-              <path d="M7 16h3" />
-              <path d="M7 6h12" /></svg
-            >统计
-          </div>
           <div class="mask-stats">
             <span>编辑尺寸</span><span class="value" id="maskImageSize">-</span>
           </div>
@@ -1622,18 +1613,6 @@
               id="origImageSize"
               style="color: rgba(255, 255, 255, 0.4)"
               >-</span
-            >
-          </div>
-          <div
-            class="mask-stats"
-            style="font-size: 12px; color: rgba(255, 255, 255, 0.3)"
-          >
-            <span>历史步数</span
-            ><span
-              class="value"
-              id="undoCount"
-              style="color: rgba(255, 255, 255, 0.4)"
-              >0</span
             >
           </div>
         </div>
@@ -1735,25 +1714,25 @@
             快速裁切
           </button>
           <button class="mask-side-btn" onclick="openRotateDialog()">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="lucide lucide-refresh-ccw preview-icon"
-            >
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-              <path d="M16 16h5v5" />
-            </svg>
-            旋转图像
-          </button>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="lucide lucide-refresh-ccw preview-icon"
+  >
+    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+    <path d="M16 16h5v5" />
+  </svg>
+  旋转图像
+</button>
           <button
             class="mask-side-btn"
             id="compareBtn"
@@ -1777,6 +1756,10 @@
             对比图像
           </button>
 
+          <!-- ★ 对比参考图（ComfyUI 插件专有）
+               左侧显示 referenceId 指定的参考图，右侧仍是编辑结果，
+               方便边改边和原图对位。BlueBox-UI 网页版没有这个入口，
+               按钮默认隐藏，由 loadReferenceWithRetry 加载成功后显示。 -->
           <button
             class="mask-side-btn"
             id="compareReferenceBtn"
@@ -1802,7 +1785,6 @@
             </svg>
             对比参考图
           </button>
-
           <!-- 缩放控件 -->
           <div class="resize-control-group">
             <div class="resize-control-row">
@@ -1830,7 +1812,58 @@
         </div>
 
         <div class="mask-panel-section" id="colorAdjustSection">
-          <!-- 纹理滑块 -->
+          <!-- ★ 羽化：遮罩与涂鸦各自独立
+               ------------------------------------------------------------
+               两个图层用途不同，羽化程度往往也不同：
+                 遮罩  用于局部重绘，边缘通常只需要轻微软化
+                 涂鸦  偏艺术笔触，可能需要更柔的边缘
+               共用一个滑块时，调其中一个会把另一个也改掉，
+               所以这里分成两个独立滑块。
+
+               羽化只作用于【显示与导出】，图层数据本身仍是二值的
+               —— 这样既保证边缘平滑，又不会破坏填充时的接缝处理。 -->
+          <div class="color-slider-row">
+            <label>遮罩羽化</label>
+            <input
+              type="range"
+              id="maskFeatherSlider"
+              min="0"
+              max="100"
+              value="0"
+            />
+            <input
+              type="number"
+              class="val-input"
+              id="maskFeatherVal"
+              min="0"
+              max="100"
+              step="1"
+              value="0"
+            />
+          </div>
+          <div class="color-slider-row">
+            <label>涂鸦羽化</label>
+            <input
+              type="range"
+              id="doodleFeatherSlider"
+              min="0"
+              max="100"
+              value="0"
+            />
+            <input
+              type="number"
+              class="val-input"
+              id="doodleFeatherVal"
+              min="0"
+              max="100"
+              step="1"
+              value="0"
+            />
+          </div>
+
+          <div class="auto-color-sep"></div>
+
+          <!-- 纹理滑块：负值=柔化，正值=锐化 -->
           <div class="color-slider-row">
             <label>纹理</label>
             <input
@@ -2248,6 +2281,24 @@
         let fboLarge = null;
         let fboTemp = null;
 
+        /* ★ 羽化用的离屏缓冲
+           ------------------------------------------------------------
+           羽化不再靠片元着色器里「多点采样取平均」（那样必然出现台阶），
+           改成：先把整个图层做一次真正的可分离高斯模糊，结果存进纹理；
+           主渲染时按半径在原图层和模糊结果之间插值。
+           过渡交给 GPU 的双线性插值完成，天然连续无台阶。 */
+        let fboMaskFeather = null;
+        let fboMaskFeatherTemp = null;
+        /* ★ 第 2 遍模糊的中间目标（与第一遍的 dst 分开，避免源/目标同一张导致全黑） */
+        let fboMaskFeatherPass1 = null;
+        let fboDoodleFeather = null;
+        let fboDoodleFeatherTemp = null;
+        let fboDoodleFeatherPass1 = null;
+        let texMaskFeather = null;
+        let texDoodleFeather = null;
+        let _maskFeatherTexPx = -1;
+        let _doodleFeatherTexPx = -1;
+
         let autoColorStats = null;
 
         let zoom = 1;
@@ -2290,10 +2341,13 @@
            松开鼠标后不再立刻裁切，而是保留虚线，允许拖动其边框微调，
            再次点击「裁切图像」按钮才真正提交。 */
         let cropAdjusting = false;     // 是否正按在选区边框上拖动
-        /* ★ 中心十字拖动：按住选区正中心可整体平移 */
-        let cropMovingCenter = false;
-        let cropCenterHover = false;
-        let cropMoveStart = null;
+/* ★ 中心十字拖动：按住选区正中心可整体平移
+   cropMovingCenter  正在拖中心
+   cropCenterHover   鼠标悬停在中心十字上（用于高亮）
+   cropMoveStart     开始拖动时的选区快照 */
+let cropMovingCenter = false;
+let cropCenterHover = false;
+let cropMoveStart = null;
         let cropAdjustEdge = null;     // 命中的边：'l' | 'r' | 't' | 'b' | 'tl' | 'tr' | 'bl' | 'br'
         let cropAdjustStart = null;    // 按下时的选区快照
         let cropAdjustPt = null;       // 按下时的画布坐标
@@ -2308,14 +2362,18 @@
 
         let isCompareMode = false;
         let compareLayout = null;
-        let compareOriginalCanvas = null;
-        let compareOriginalContainer = null;
-        let originalPreviewData = null;
+
+        /* ★ 对比参考图状态（ComfyUI 插件专有）
+           referenceImageData  由 URL 的 referenceId 从 IndexedDB 载入
+           compareLeftSource   左侧显示「原图」还是「参考图」 */
         let compareBaseW = 0;
         let compareBaseH = 0;
         let compareRightCompensate = 1;
         let referenceImageData = null;
         let compareLeftSource = "original";
+        let compareOriginalCanvas = null;
+        let compareOriginalContainer = null;
+        let originalPreviewData = null;
 
         /* ★ 原 Ctrl 扩图状态（expandSelection / isExpandSelecting / expandStartX/Y）
            已移除：扩图并入裁切选区，由 isCropModeActive 统一处理。 */
@@ -2741,7 +2799,12 @@
         }
 
         function updateUndoCount() {
-          document.getElementById("undoCount").textContent = history.length;
+          /* 「历史步数」这一行已从界面移除，元素可能不存在。
+             这里必须判空 —— 否则 pushUndo → updateUndoCount 会抛
+             TypeError，把整个初始化流程（initFromURL → initFromImageData）
+             一起中断，表现为「打开编辑器看不见图」。 */
+          const el = document.getElementById("undoCount");
+          if (el) el.textContent = history.length;
         }
 
         function initWebGL() {
@@ -2760,6 +2823,12 @@
                 uniform sampler2D u_original;
                 uniform sampler2D u_mask;
                 uniform sampler2D u_doodle;
+                /* ★ 羽化后的图层（离屏高斯模糊结果）
+                   与原图层按 u_maskFeatherBlend / u_doodleFeatherBlend 混合 */
+                uniform sampler2D u_maskFeather;
+                uniform sampler2D u_doodleFeather;
+                uniform float u_maskFeatherBlend;
+                uniform float u_doodleFeatherBlend;
                 uniform sampler2D u_smallBlur;
                 uniform sampler2D u_largeBlur;
                 uniform vec3 u_maskColor;
@@ -2815,24 +2884,27 @@
                     return 1.0 - smoothstep(u_edgeLow, u_edgeHigh, grad);
                 }
 
+                /* ★ 纹理：正值=锐化（仅作用于边缘，靠 edgeMask 抑制平坦区噪点），
+                   负值=柔化（向大半径模糊结果插值，-100 时完全取模糊）。
+                   与 BlueBox 自定义节点版本保持一致。 */
                 vec3 applyTexture(vec3 c, vec2 uv) {
-    float amt = u_textureAmount;
-    if (abs(amt) < 1e-6) return c;
+                    float amt = u_textureAmount;
+                    if (abs(amt) < 1e-6) return c;
 
-    vec3 smallBlur = texture2D(u_smallBlur, uv).rgb;
-    vec3 largeBlur = texture2D(u_largeBlur, uv).rgb;
+                    vec3 smallBlur = texture2D(u_smallBlur, uv).rgb;
+                    vec3 largeBlur = texture2D(u_largeBlur, uv).rgb;
 
-    if (amt > 0.0) {
-
-        vec3 midFreq = smallBlur - largeBlur;
-        float w = edgeMask(uv);
-        return c + amt * midFreq * w;
-    } else {
-
-        float t = clamp(-amt / 4.0, 0.0, 1.0);
-        return mix(c, largeBlur, t);
-    }
-}
+                    if (amt > 0.0) {
+                        /* 高频细节 = 小半径模糊 - 大半径模糊，只加在边缘处 */
+                        vec3 midFreq = smallBlur - largeBlur;
+                        float w = edgeMask(uv);
+                        return c + amt * midFreq * w;
+                    } else {
+                        /* 柔化：t=1 处完全使用大半径模糊 */
+                        float t = clamp(-amt / 4.0, 0.0, 1.0);
+                        return mix(c, largeBlur, t);
+                    }
+                }
 
                 vec3 applyBrightnessContrast(vec3 color) {
     color += u_brightness * 0.5;
@@ -2849,10 +2921,44 @@
                     return clamp(color, 0.0, 1.0);
                 }
 
+                /* ★ 羽化采样：多半径环 + 近似高斯权重
+                   ------------------------------------------------------------
+                   原实现只取「半径 r 上的 8 个点」——所有采样点都在同一个
+                   圆环上，卷积核是空心的。模糊结果等于原图与一个环状核
+                   卷积，会出现明显的同心圈条纹，也就是你看到的「一层一层」。
+
+                   正确做法是覆盖从中心到 r 的整个圆盘，并按高斯权重衰减：
+                     · 内圈（0.33r）权重高
+                     · 中圈（0.66r）权重中
+                     · 外圈（1.00r）权重低
+                   每圈取 4 个轴向 + 对角加权，共 16 次采样。
+                   权重按 e^(-(k²)/s) 近似，越外圈越小。
+
+                   采样数仍是常量（16），开销与半径无关。 */
+                /* ★ 采样羽化纹理时翻转 Y
+                   ------------------------------------------------------------
+                   羽化纹理是渲染到 FBO 里的。FBO 的像素行序与屏幕一致，
+                   当它作为纹理被采样时，y=0 对应的是图像【底部】，
+                   直接采样会得到上下颠倒的结果 ——
+                   表现为「羽化后图案镜像到水平线另一边」。
+
+                   只在这里翻转（不影响原图层 sharp 的采样），
+                   原来「纹理」功能用的模糊纹理也保持原样。 */
+                vec4 mixFeather(sampler2D sharp, sampler2D blurred, vec2 uv, float blend) {
+                    vec4 a = texture2D(sharp, uv);
+                    vec4 b = texture2D(blurred, uv);
+                    float t = clamp(blend, 0.0, 1.0);
+                    float aa = mix(a.a, b.a, t);
+                    vec3 ar = a.a > 0.001 ? a.rgb : vec3(0.0);
+                    vec3 br = b.a > 0.001 ? b.rgb : vec3(0.0);
+                    vec3 rgb = mix(ar, br, t);
+                    return vec4(rgb, aa);
+                }
+
                 void main() {
                     vec4 orig = texture2D(u_original, v_texCoord);
-                    vec4 mask = texture2D(u_mask, v_texCoord);
-                    vec4 doodle = texture2D(u_doodle, v_texCoord);
+                    vec4 mask = mixFeather(u_mask, u_maskFeather, v_texCoord, u_maskFeatherBlend);
+                    vec4 doodle = mixFeather(u_doodle, u_doodleFeather, v_texCoord, u_doodleFeatherBlend);
 
                     vec3 color = applyTexture(orig.rgb, v_texCoord);
                     color = clamp(color, 0.0, 1.0);
@@ -2884,6 +2990,16 @@ color = applyColorAdjust(color);
                     v_texCoord = a_texCoord;
                 }
             `;
+          /* ★ u_direction 现在是「每格间距（UV）」而不是固定 1 像素。
+             ------------------------------------------------------------
+             原来 u_direction 传的是 1/w，即每次偏移恰好 1 个纹理像素，
+             9 点核总跨度只有 8 像素，做大半径羽化根本铺不开 ——
+             这正是「多层采样仍有台阶」的根源。
+
+             现在把「间距」交给调用方决定：羽化时按 半径/4 传入，
+             9 点核就能覆盖 8×间距 = 2×半径 的范围。
+             u_srcAlphaOnly 用于预乘处理：只取 alpha 参与模糊，
+             避免无涂鸦像素的黑色 RGB 混进颜色导致发灰。 */
           const blurFsSource = `
                 precision highp float;
                 varying vec2 v_texCoord;
@@ -2896,9 +3012,12 @@ color = applyColorAdjust(color);
                     for (int i = -4; i <= 4; i++) {
                         vec2 offset = u_direction * float(i);
                         float w = u_weights[i + 4];
-                        sum += texture2D(u_src, v_texCoord + offset) * w;
+                        vec4 c = texture2D(u_src, v_texCoord + offset);
+                        sum += vec4(c.rgb * c.a, c.a) * w;
                     }
-                    gl_FragColor = sum;
+                    float a = sum.a;
+                    vec3 rgb = a > 0.001 ? sum.rgb / a : vec3(0.0);
+                    gl_FragColor = vec4(rgb, a);
                 }
             `;
 
@@ -2951,6 +3070,10 @@ color = applyColorAdjust(color);
             u_showMask: gl.getUniformLocation(program, "u_showMask"),
             u_showDoodle: gl.getUniformLocation(program, "u_showDoodle"),
             u_doodleAlpha: gl.getUniformLocation(program, "u_doodleAlpha"),
+            u_maskFeather: gl.getUniformLocation(program, "u_maskFeather"),
+            u_doodleFeather: gl.getUniformLocation(program, "u_doodleFeather"),
+            u_maskFeatherBlend: gl.getUniformLocation(program, "u_maskFeatherBlend"),
+            u_doodleFeatherBlend: gl.getUniformLocation(program, "u_doodleFeatherBlend"),
             u_autoA: gl.getUniformLocation(program, "u_autoA"),
             u_autoB: gl.getUniformLocation(program, "u_autoB"),
             u_autoOffset: gl.getUniformLocation(program, "u_autoOffset"),
@@ -2985,6 +3108,8 @@ color = applyColorAdjust(color);
             u_weights: gl.getUniformLocation(blurProgram, "u_weights"),
           };
 
+          /* 主渲染用的顶点：屏幕底部 → 纹理 v=1（做了 Y 翻转）
+             这样上传的纹理（行序自上而下）能正常显示在屏幕上。 */
           const vertices = new Float32Array([
             -1, -1, 0, 1, 1, -1, 1, 1, -1, 1, 0, 0, 1, 1, 1, 0,
           ]);
@@ -2992,15 +3117,29 @@ color = applyColorAdjust(color);
           gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
           gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
 
+          /* ★ 模糊 pass 用【不做 Y 翻转】的顶点
+             ------------------------------------------------------------
+             模糊的输入是已经上传好的纹理（正向），输出到 FBO。
+             如果这里也翻转，写进 FBO 的内容就是上下颠倒的，
+             后面当纹理采样时又要翻回来 —— 来回折腾容易出错，
+             之前「只有横向有效 / 镜像」都是这个原因。
+
+             让模糊 pass 保持「屏幕坐标 = 纹理坐标」的一一对应：
+               屏幕左下(-1,-1) → v=0
+               屏幕右上( 1, 1) → v=1
+             输出的 FBO 内容方向与输入一致，采样时直接用 uv 即可。 */
+          const blurVertices = new Float32Array([
+            -1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1,
+          ]);
           blurVertexBuffer = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, blurVertexBuffer);
-          gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+          gl.bufferData(gl.ARRAY_BUFFER, blurVertices, gl.STATIC_DRAW);
 
           gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
           return true;
         }
 
-        let CANVAS_SAFE_MAX = 0;
+let CANVAS_SAFE_MAX = 0;
 
         function probeCanvasMax() {
           if (CANVAS_SAFE_MAX > 0) return CANVAS_SAFE_MAX;
@@ -3009,10 +3148,7 @@ color = applyColorAdjust(color);
           for (const size of testSizes) {
             glCanvas.width = size;
             glCanvas.height = size;
-            if (
-              gl.drawingBufferWidth >= size &&
-              gl.drawingBufferHeight >= size
-            ) {
+            if (gl.drawingBufferWidth >= size && gl.drawingBufferHeight >= size) {
               CANVAS_SAFE_MAX = size;
               break;
             }
@@ -3021,6 +3157,7 @@ color = applyColorAdjust(color);
 
           glCanvas.width = 1;
           glCanvas.height = 1;
+          console.log("🔍 canvas 绘制缓冲区安全上限:", CANVAS_SAFE_MAX);
           return CANVAS_SAFE_MAX;
         }
 
@@ -3062,6 +3199,15 @@ color = applyColorAdjust(color);
         }
 
         function createFBO(w, h) {
+          /* ★ 保存当前活动纹理单元与绑定
+             ------------------------------------------------------------
+             gl.bindTexture 作用在【当前活动单元】上。
+             如果调用时活动单元正好是 TEXTURE2（涂鸦），
+             这句话就会把涂鸦纹理顶掉 —— 表现为「图层消失」。
+             这里先记下原始状态，创建完再完整还原。 */
+          const prevActive = gl.getParameter(gl.ACTIVE_TEXTURE);
+          const prevBinding = gl.getParameter(gl.TEXTURE_BINDING_2D);
+
           const tex = gl.createTexture();
           gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.texImage2D(
@@ -3092,6 +3238,13 @@ color = applyColorAdjust(color);
 
           const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+          /* 还原活动单元与它上面的绑定 */
+          try {
+            gl.activeTexture(prevActive);
+            gl.bindTexture(gl.TEXTURE_2D, prevBinding);
+          } catch (rErr) { }
+
           if (status !== gl.FRAMEBUFFER_COMPLETE) {
             console.error("FBO incomplete:", status);
             return null;
@@ -3118,8 +3271,14 @@ color = applyColorAdjust(color);
           return weights;
         }
 
-        function runGaussianBlur(srcTex, dstFBO, tempFBO, w, h, radius) {
+        /**
+         * 可分离高斯模糊（横向 + 纵向各一次）。
+         * @param {number} radius  高斯 sigma 参考（决定权重形状）
+         * @param {number} stepPx  相邻采样点间隔多少纹理像素（决定总跨度）
+         */
+        function runGaussianBlur(srcTex, dstFBO, tempFBO, w, h, radius, stepPx) {
           const weights = computeGaussianKernel(radius);
+          const step = (stepPx && stepPx > 0) ? stepPx : 1;
 
           gl.useProgram(blurProgram);
           gl.bindBuffer(gl.ARRAY_BUFFER, blurVertexBuffer);
@@ -3152,15 +3311,27 @@ color = applyColorAdjust(color);
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, srcTex);
-          gl.uniform2f(blurUniforms.u_direction, 1.0 / w, 0.0);
+          gl.uniform2f(blurUniforms.u_direction, step / w, 0.0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
           gl.bindFramebuffer(gl.FRAMEBUFFER, dstFBO.fbo);
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, tempFBO.tex);
-          gl.uniform2f(blurUniforms.u_direction, 0.0, 1.0 / h);
+          gl.uniform2f(blurUniforms.u_direction, 0.0, step / h);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          /* ★ 调试用的整幅 readPixels 探针与 gl.getError() 已移除
+             ------------------------------------------------------------
+             原代码在这里每帧做两件事：
+               ① gl.getError() × 2 —— 会「读取并清除」GL 错误标志，
+                  等于持续把真实错误静默吞掉，其他地方的错误检查失效；
+               ② window._blurLogCount === 6 时把整幅图 readPixels 回 CPU
+                  （900×1350 约 4.8MB 同步回读），只为打印诊断日志。
+
+             两者都只服务于排查「纵向羽化无效」，问题定位后保留只会
+             带来无谓开销和错误掩盖，因此整体删除。
+             需要复查羽化时请用视觉对比，不要再依赖 pixel 探针。 */
 
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         }
@@ -3227,6 +3398,215 @@ color = applyColorAdjust(color);
           gl.bindFramebuffer(gl.FRAMEBUFFER, prevFramebuffer);
         }
 
+        /* ============================================================
+         *  生成羽化用的模糊纹理
+         * ------------------------------------------------------------
+         * 输入：源纹理 + 目标半径（像素）
+         * 输出：一张已经按该半径模糊好的纹理
+         *
+         * 为什么用离屏模糊而不是在主着色器里多点采样：
+         *   主着色器里做「N 个固定方向采样」时，采样点之间的空隙会形成
+         *   可见的台阶。离屏模糊是真正的卷积，配合双线性过滤过渡连续。
+         *
+         * 半径变化时才重建（记在 _maskFeatherTexPx / _doodleFeatherTexPx），
+         * 拖动画笔时半径没变就完全复用，不产生额外开销。
+         * ============================================================ */
+        function buildFeatherTexture(layerKey) {
+          const isMask = (layerKey === "mask");
+          const srcTex = isMask ? texMask : texDoodle;
+          if (!srcTex || !blurProgram) return;
+
+          const px = Math.round(
+            parseFloat(
+              document.getElementById(
+                isMask ? "maskFeatherSlider" : "doodleFeatherSlider",
+              )?.value || "0",
+            ),
+          );
+          const lastPx = isMask ? _maskFeatherTexPx : _doodleFeatherTexPx;
+
+          /* 半径没变且已有纹理 → 直接复用 */
+          if (px === lastPx && (isMask ? texMaskFeather : texDoodleFeather)) {
+            return;
+          }
+
+          if (isMask) _maskFeatherTexPx = px;
+          else _doodleFeatherTexPx = px;
+
+          const w = editWidth;
+          const h = editHeight;
+
+          /* 半径为 0：不建模糊纹理，主渲染直接用原纹理 */
+          if (px <= 0) {
+            if (isMask) {
+              if (fboMaskFeather) { deleteFBO(fboMaskFeather); fboMaskFeather = null; }
+              if (fboMaskFeatherTemp) { deleteFBO(fboMaskFeatherTemp); fboMaskFeatherTemp = null; }
+              if (fboMaskFeatherPass1) { deleteFBO(fboMaskFeatherPass1); fboMaskFeatherPass1 = null; }
+              texMaskFeather = null;
+            } else {
+              if (fboDoodleFeather) { deleteFBO(fboDoodleFeather); fboDoodleFeather = null; }
+              if (fboDoodleFeatherTemp) { deleteFBO(fboDoodleFeatherTemp); fboDoodleFeatherTemp = null; }
+              if (fboDoodleFeatherPass1) { deleteFBO(fboDoodleFeatherPass1); fboDoodleFeatherPass1 = null; }
+              texDoodleFeather = null;
+            }
+            return;
+          }
+
+          /* 滑块 0~100 → 实际模糊半径（像素，短边百分比）
+             ★ 关键修正：半径必须以【短边】为基准，且横纵完全一致
+             ------------------------------------------------------------
+             旧实现 radiusPx = 长边×12%×滑块，对 900×1350 的竖图来说
+             半径是按 1350 算的，但可羽化的空间只有 900 宽。
+             结果：横向的可感知过渡被放大到接近整幅图宽，
+             纵向却因为要跟同一个超大半径去比，显得「几乎没羽化」——
+             这正是「羽化总是横向」的观感来源。
+
+             现在统一用短边：radiusPx 是「真实像素半径」，
+             横纵两遍用的 step 完全相同（都是 radiusPx/4 像素），
+             所以水平与垂直的模糊宽度在像素上是严格相等的。 */
+          const shortSide = Math.min(w, h);
+          const maxPx = Math.max(8, Math.round(shortSide * 0.05));
+          const radiusPx = Math.max(1, Math.round((px / 100) * maxPx));
+
+          /* 9 点核单遍跨度为 ±4×step = 8×step。
+             旧代码取 step = radiusPx/8 只覆盖 ±radiusPx/2，
+             真实模糊宽度只有声称半径的一半。
+             现在取 step = radiusPx/4 → 跨度恰好 ±radiusPx。 */
+          const stepPx = Math.max(0.25, radiusPx / 4);
+
+          /* ★ 单遍 9 点核会截断高斯尾部，出现轻微「光晕台阶」。
+             大半径时叠加第 2 遍（高斯可叠加：σ² = σ1² + σ2²），
+             单遍步长缩小到 /√2，覆盖范围不变但曲线更平滑。
+             radiusPx 很小（≤4px）时 1 遍就够，避免无谓开销。 */
+          /* ★ 用「小步长 + 多遍」替代「大步长 + 少遍」来消除像素感
+             ------------------------------------------------------------
+             9 点核的相邻采样点间距就是 step。step 越大，
+             采样点之间的空白越依赖 GPU 的双线性插值去「猜」，
+             再加上中间缓冲是 8 位 RGBA，量化误差被一并放大，
+             表现就是拖动滑块到较大值时出现方块状颗粒 / 像素感。
+
+             高斯可叠加（σ² = σ1² + σ2²），所以同样的总覆盖范围
+             可以用更多、更小步长的遍数来逼近，曲线更密、插值误差更小：
+               半径 45px：旧方案 2 遍 × step16px → 新方案 4 遍 × step8px
+             每遍都是一次横向 + 一次纵向的可分离卷积，
+             横纵步长始终相同，各向同性不受影响。 */
+          const passCount = Math.min(4, Math.max(1, Math.ceil(radiusPx / 8)));
+          const passStepPx = Math.max(0.25, stepPx / Math.sqrt(passCount));
+
+          const prevFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+
+          let dst, tmp, firstDst;
+          if (isMask) {
+            if (!fboMaskFeather) fboMaskFeather = createFBO(w, h);
+            if (!fboMaskFeatherTemp) fboMaskFeatherTemp = createFBO(w, h);
+            if (!fboMaskFeatherPass1) fboMaskFeatherPass1 = createFBO(w, h);
+            dst = fboMaskFeather;
+            tmp = fboMaskFeatherTemp;
+            firstDst = fboMaskFeatherPass1;
+          } else {
+            if (!fboDoodleFeather) fboDoodleFeather = createFBO(w, h);
+            if (!fboDoodleFeatherTemp) fboDoodleFeatherTemp = createFBO(w, h);
+            if (!fboDoodleFeatherPass1) fboDoodleFeatherPass1 = createFBO(w, h);
+            dst = fboDoodleFeather;
+            tmp = fboDoodleFeatherTemp;
+            firstDst = fboDoodleFeatherPass1;
+          }
+          if (!dst || !tmp) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, prevFramebuffer);
+            return;
+          }
+          if (!firstDst) firstDst = dst;
+
+          /* ★ 保存要被动到的 GL 状态
+             ------------------------------------------------------------
+             runGaussianBlur 内部会：切换 program、绑定它自己的顶点缓冲、
+             改 activeTexture/bindTexture、改 viewport。
+             主渲染随后还要用 TEXTURE0~TEXTURE6 和主 program，
+             如果不恢复，主渲染就会拿到「模糊 program 的顶点数据」
+             和「被顶掉的纹理绑定」—— 表现就是图层整个消失。 */
+          const prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
+          const prevActiveTex = gl.getParameter(gl.ACTIVE_TEXTURE);
+          const prevViewport = gl.getParameter(gl.VIEWPORT);
+
+          /* ★ 可分离高斯：每遍都是「横向一次 + 纵向一次」
+             ------------------------------------------------------------
+             runGaussianBlur(src, dst, tmp) 内部：
+               ① 读 src → 画到 tmp（横向，u_direction = step/w）
+               ② 读 tmp.tex → 画到 dst（纵向，u_direction = step/h）
+             横向与纵向在这里各执行一次，权重与步长完全一致，
+             因此不存在「只沿一个方向羽化」的情况。
+
+             只要 src 不是 dst/tmp 任意一张，就不会有 Feedback loop。
+             之前串联两遍时曾把「上一遍的输出」和「新的临时缓冲」撞在一起，
+             触发 GL_INVALID_OPERATION（画面全黑），
+             所以这里为第 2 遍单独分配 firstDst，严格错开源与目标。 */
+          /* ★ kernel 参数固定为 4 格
+             ------------------------------------------------------------
+             computeGaussianKernel(radius) 内部算 sigma = radius/2。
+             9 点核覆盖 ±4 格，要让高斯曲线在这个范围内正常衰减
+             （中心权重大、边缘小），sigma 应约为跨度的 1/4，即 1 格左右
+             → radius ≈ 2。
+
+             注意不能传 stepPx*N：
+             那样 sigma 会随 span 一起变大，曲线被拉平，
+             中心和边缘权重趋同 —— 9 点核退化成「等权平均」，
+             模糊看起来是「整体变糊」而不是「边缘柔和」。
+
+             传固定值 4 时，sigma=2 格：
+               中心权重 ≈ 0.20，边缘(±4格) ≈ 0.03，
+             曲线形状正确，过渡自然。 */
+          /* ★ 串联多遍：乒乓缓冲，写入的目标永远不是本次读取的源
+             ------------------------------------------------------------
+             runGaussianBlur(src, dst, tmp) 内部是一次横向 + 一次纵向，
+             只要 src 与 dst 不是同一张纹理就不会有 Feedback loop。
+             这里让两张结果缓冲交替作为目标：
+               第 1 遍 src → dst      第 2 遍 dst → dst2
+               第 3 遍 dst2 → dst     第 4 遍 dst → dst2
+             因此永远不会出现「源与目标同一张」导致的 GL_INVALID_OPERATION。
+             最终结果落在最后一次写入的那张上，变量 lastFBO 负责记录。
+
+             注意：横纵两遍的 step 完全相同（像素单位），
+             所以最终水平 / 垂直方向的模糊宽度严格相等 —— 不会退化成一维。 */
+          let srcForPass = srcTex;
+          let lastFBO = dst;
+          for (let p = 0; p < passCount; p++) {
+            const target = (p % 2 === 0) ? firstDst : dst;
+            runGaussianBlur(srcForPass, target, tmp, w, h, 4, passStepPx);
+            srcForPass = target.tex;
+            lastFBO = target;
+          }
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, prevFramebuffer);
+
+          /* 恢复状态（主渲染依赖这些）
+             ★ 关键：TEXTURE0 上的绑定也被模糊过程改掉了
+               —— runGaussianBlur 把 srcTex 绑到了活动单元上，
+               而主渲染最先绑的就是 TEXTURE0 = texOriginal。
+               这里把 0~6 号单元重新绑回主渲染期望的纹理。 */
+          try {
+            gl.useProgram(prevProgram);
+            gl.activeTexture(gl.TEXTURE0);
+            if (texOriginal) gl.bindTexture(gl.TEXTURE_2D, texOriginal);
+            gl.activeTexture(gl.TEXTURE1);
+            if (texMask) gl.bindTexture(gl.TEXTURE_2D, texMask);
+            gl.activeTexture(gl.TEXTURE2);
+            if (texDoodle) gl.bindTexture(gl.TEXTURE_2D, texDoodle);
+            gl.activeTexture(gl.TEXTURE3);
+            if (texSmallBlur) gl.bindTexture(gl.TEXTURE_2D, texSmallBlur);
+            gl.activeTexture(gl.TEXTURE4);
+            if (texLargeBlur) gl.bindTexture(gl.TEXTURE_2D, texLargeBlur);
+            gl.activeTexture(prevActiveTex);
+            gl.viewport(
+              prevViewport[0], prevViewport[1],
+              prevViewport[2], prevViewport[3]
+            );
+          } catch (rErr) { }
+
+          /* 最终结果在【最后一遍写入】的那张缓冲里（乒乓交替，不一定是 dst） */
+          if (isMask) texMaskFeather = lastFBO.tex;
+          else texDoodleFeather = lastFBO.tex;
+        }
+
         function flipY(data, w, h) {
           const rowSize = w * 4;
           const temp = new Uint8Array(rowSize);
@@ -3247,15 +3627,20 @@ color = applyColorAdjust(color);
           const w = editWidth;
           const h = editHeight;
 
+          /* 原图保持 nearest：它是「被处理的内容」本身，用最近邻展示更忠实；
+             遮罩和涂鸦改用 linear，因为羽化需要在其上做多点加权采样 ——
+             nearest 会把偏移采样点吸附到最近的纹理像素，
+             导致多层采样取到相同的值，过渡出现明显台阶（分层感）。
+             线性过滤会让采样点在相邻像素间插值，层次自然消失。 */
           texOriginal = createTexture(editImageData.data, w, h, "nearest");
           const maskRGBA = maskData
             ? maskToRGBA(maskData)
             : new Uint8Array(w * h * 4);
-          texMask = createTexture(maskRGBA, w, h, "nearest");
+          texMask = createTexture(maskRGBA, w, h, "linear");
           const doodleData = doodleLayerData
             ? doodleLayerData.data
             : new Uint8Array(w * h * 4);
-          texDoodle = createTexture(doodleData, w, h, "nearest");
+          texDoodle = createTexture(doodleData, w, h, "linear");
 
           buildBlurTextures();
         }
@@ -3319,13 +3704,26 @@ color = applyColorAdjust(color);
           };
         }
 
-        function renderGL(doStats) {
+                function renderGL(doStats) {
           if (!program || !isInitialized) return;
           if (!editImageData) return;
 
           const w = editWidth;
           const h = editHeight;
 
+          /* ★ 渲染前确保羽化纹理是最新的
+             ------------------------------------------------------------
+             buildFeatherTexture 内部会判断「半径是否变化」，
+             没变就直接复用已有纹理，所以这里每次调用都很便宜。
+             半径变化（拖动羽化滑块）或图层更新（涂抹）时才真正重算。 */
+          try {
+            buildFeatherTexture("mask");
+            buildFeatherTexture("doodle");
+          } catch (fErr) {
+            console.warn("[羽化] 纹理生成失败:", fErr);
+          }
+
+          // 主动限制到安全上限，等比缩放
           const safeMax = probeCanvasMax();
           const renderScale = Math.min(1, safeMax / Math.max(w, h));
           const renderW = Math.max(1, Math.round(w * renderScale));
@@ -3336,8 +3734,8 @@ color = applyColorAdjust(color);
 
           const vpW = gl.drawingBufferWidth;
           const vpH = gl.drawingBufferHeight;
-          const finalW = vpW === renderW ? renderW : Math.min(vpW, renderW);
-          const finalH = vpH === renderH ? renderH : Math.min(vpH, renderH);
+          const finalW = (vpW === renderW) ? renderW : Math.min(vpW, renderW);
+          const finalH = (vpH === renderH) ? renderH : Math.min(vpH, renderH);
 
           glCanvas.style.width = finalW + "px";
           glCanvas.style.height = finalH + "px";
@@ -3352,7 +3750,7 @@ color = applyColorAdjust(color);
 
           gl.useProgram(program);
           gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
-
+          
           gl.enableVertexAttribArray(programUniforms.a_position);
           gl.vertexAttribPointer(
             programUniforms.a_position,
@@ -3421,6 +3819,44 @@ color = applyColorAdjust(color);
           gl.uniform1f(
             programUniforms.u_doodleAlpha,
             doodleAlphaEnabled ? DOODLE_ALPHA : 1.0,
+          );
+
+          /* ★ 羽化：绑定离屏模糊纹理 + 混合系数
+             ------------------------------------------------------------
+             不再往主着色器里传「半径」，而是传一张已经模糊好的纹理
+             以及 0~1 的混合权重。过渡完全由 GPU 双线性插值完成，
+             不存在多点采样那种台阶。
+
+             滑块为 0（或纹理还没建出来）时 blend=0，
+             mixFeather 直接返回原图，等于没羽化。 */
+          const _mF = parseFloat(
+            document.getElementById("maskFeatherSlider")?.value || "0",
+          );
+          const _dF = parseFloat(
+            document.getElementById("doodleFeatherSlider")?.value || "0",
+          );
+
+          /* ★ 羽化纹理用 TEXTURE5 / TEXTURE6
+             ------------------------------------------------------------
+             0~4 已被占用，不能复用：
+               TEXTURE0 texOriginal / TEXTURE1 texMask / TEXTURE2 texDoodle
+               TEXTURE3 texSmallBlur / TEXTURE4 texLargeBlur
+             之前误用了 2 和 3，把涂鸦和小模糊纹理顶掉，
+             采样拿到错误内容 —— 表现为整屏黑。 */
+          gl.activeTexture(gl.TEXTURE5);
+          gl.bindTexture(gl.TEXTURE_2D, texMaskFeather || texMask);
+          gl.uniform1i(programUniforms.u_maskFeather, 5);
+          gl.uniform1f(
+            programUniforms.u_maskFeatherBlend,
+            texMaskFeather && isFinite(_mF) && _mF > 0 ? 1.0 : 0.0,
+          );
+
+          gl.activeTexture(gl.TEXTURE6);
+          gl.bindTexture(gl.TEXTURE_2D, texDoodleFeather || texDoodle);
+          gl.uniform1i(programUniforms.u_doodleFeather, 6);
+          gl.uniform1f(
+            programUniforms.u_doodleFeatherBlend,
+            texDoodleFeather && isFinite(_dF) && _dF > 0 ? 1.0 : 0.0,
           );
 
           const autoU = computeAutoUniforms(
@@ -3531,14 +3967,17 @@ color = applyColorAdjust(color);
         function updateStats() {}
 
         function updateUI() {
-          document.getElementById("maskImageSize").textContent =
-            editWidth + " × " + editHeight;
-          document.getElementById("origImageSize").textContent =
-            editWidth + " × " + editHeight;
-          document.getElementById("editResText").textContent =
-            editWidth + "×" + editHeight;
-          document.getElementById("origResText").textContent =
-            editWidth + "×" + editHeight;
+          /* 统一判空：这些元素分布在面板的不同位置，
+             任何一处被移除或尚未渲染都不该让整个流程崩掉。 */
+          const setText = function (id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+          };
+          const dims = editWidth + " × " + editHeight;
+          setText("maskImageSize", dims);
+          setText("origImageSize", dims);
+          setText("editResText", editWidth + "×" + editHeight);
+          setText("origResText", editWidth + "×" + editHeight);
           updateUndoCount();
         }
 
@@ -3602,56 +4041,48 @@ color = applyColorAdjust(color);
         }
 
         function fitToScreen() {
-          if (!editWidth || !editHeight) return;
+  if (!editWidth || !editHeight) return;
 
-          const baseW = window.__canvasRenderW || editWidth;
-          const baseH = window.__canvasRenderH || editHeight;
+  // 用 canvas 实际渲染尺寸做基准，而不是原图尺寸
+  const baseW = window.__canvasRenderW || editWidth;
+  const baseH = window.__canvasRenderH || editHeight;
 
-          if (isCompareMode && compareLayout) {
-            const rect = wrapper.getBoundingClientRect();
-            const halfW = rect.width / 2 - 30;
-            const halfH = rect.height - 60;
+  if (isCompareMode && compareLayout) {
+    const rect = wrapper.getBoundingClientRect();
+    const halfW = rect.width / 2 - 30;
+    const halfH = rect.height - 60;
+    const scaleX = halfW / baseW;
+    const scaleY = halfH / baseH;
+    zoom = Math.min(scaleX, scaleY);
+    zoom = Math.max(0.05, Math.min(5, zoom));
+    panX = 0;
+    panY = 0;
+    applyZoom();
+    renderGL();
+    return;
+  }
 
-            const leftSrc = getCompareLeftImageData();
-            const baseW = compareBaseW || (leftSrc ? leftSrc.width : editWidth);
-            const baseH =
-              compareBaseH || (leftSrc ? leftSrc.height : editHeight);
-
-            const scaleX = halfW / Math.max(baseW, 1);
-            const scaleY = halfH / Math.max(baseH, 1);
-            zoom = Math.min(scaleX, scaleY);
-            zoom = Math.max(0.05, Math.min(5, zoom));
-            panX = 0;
-            panY = 0;
-            applyZoom();
-            renderGL();
-            return;
-          }
-
-          recalculateDisplaySize();
-          if (cachedDisplayWidth < 100 || cachedDisplayHeight < 100) {
-            cachedDisplayWidth = Math.max(baseW, 600);
-            cachedDisplayHeight = Math.max(baseH, 400);
-          }
-          const scaleX = cachedDisplayWidth / baseW;
-          const scaleY = cachedDisplayHeight / baseH;
-          zoom = Math.min(scaleX, scaleY);
-          zoom = Math.max(0.05, Math.min(5, zoom));
-          panX = 0;
-          panY = 0;
-          applyZoom();
-          renderGL();
-        }
+  recalculateDisplaySize();
+  if (cachedDisplayWidth < 100 || cachedDisplayHeight < 100) {
+    cachedDisplayWidth = Math.max(baseW, 600);
+    cachedDisplayHeight = Math.max(baseH, 400);
+  }
+  const scaleX = cachedDisplayWidth / baseW;
+  const scaleY = cachedDisplayHeight / baseH;
+  zoom = Math.min(scaleX, scaleY);
+  zoom = Math.max(0.05, Math.min(5, zoom));
+  panX = 0;
+  panY = 0;
+  applyZoom();
+  renderGL();
+}
 
         function applyZoom() {
-          if (isCompareMode && compareLayout) {
-            syncCompareTransform();
-          } else {
-            canvasContainer.style.transform =
-              "translate(" + panX + "px, " + panY + "px) scale(" + zoom + ")";
-          }
+          canvasContainer.style.transform =
+            "translate(" + panX + "px, " + panY + "px) scale(" + zoom + ")";
           document.getElementById("maskZoomLevel").textContent =
             Math.round(zoom * 100) + "%";
+          syncCompareTransform();
         }
 
         function applyZoomAndRender() {
@@ -3667,12 +4098,13 @@ color = applyColorAdjust(color);
           renderGL();
         };
         window.zoomIn = function () {
-          zoom = Math.min(5, zoom + 0.2);
+          /* 与滚轮一致：按比例放大，而不是加固定值 */
+          zoom = Math.min(5, zoom * 1.2);
           applyZoom();
           renderGL();
         };
         window.zoomOut = function () {
-          zoom = Math.max(0.1, zoom - 0.2);
+          zoom = Math.max(0.1, zoom / 1.2);
           applyZoom();
           renderGL();
         };
@@ -3756,7 +4188,8 @@ color = applyColorAdjust(color);
                  第一层：白色虚线（线段 8，间隔 8）
                  第二层：黑色虚线，lineDashOffset 错开半周期，
                          正好填进白色虚线的空隙
-               形成「白-黑-白-黑」交替，任何底色上都清晰。 */
+               形成「白-黑-白-黑」交替，任何底色上都清晰，
+               也比橙黑搭配更克制。 */
             cursorCtx.lineWidth = 2;
 
             /* 第一层：白色 */
@@ -3776,7 +4209,8 @@ color = applyColorAdjust(color);
 
             /* ★ 中心十字：按住它可拖动整个选区
                ------------------------------------------------------------
-               尺寸随框体大小变化 (w+h)/20，鼠标悬停 / 拖动时高亮为强调蓝。 */
+               尺寸随框体大小变化 (w+h)/20，做得比边框更醒目，
+               鼠标悬停 / 拖动时高亮为强调蓝，明确指出「这里可以拖」。 */
             {
               const crossSize = getCropCenterCrossSize(s);
               const ccx = sx + sw / 2;
@@ -3788,7 +4222,7 @@ color = applyColorAdjust(color);
               cursorCtx.setLineDash([]);
               cursorCtx.lineCap = "round";
 
-              /* 黑色衬底 */
+              /* 黑色衬底，保证任何底色上都能看见 */
               cursorCtx.strokeStyle = "rgba(0, 0, 0, 0.75)";
               cursorCtx.lineWidth = 7;
               cursorCtx.beginPath();
@@ -3813,6 +4247,7 @@ color = applyColorAdjust(color);
               cursorCtx.restore();
             }
 
+            /* 四角加粗标记：黑色衬底 + 白色主体，与黑白虚线统一 */
             const cornerLen = 12;
             const corners = [
               [sx, sy, 1, 1],
@@ -3820,7 +4255,6 @@ color = applyColorAdjust(color);
               [sx, sy + sh, 1, -1],
               [sx + sw, sy + sh, -1, -1],
             ];
-            /* 四角加粗标记：黑色衬底 + 白色主体，与黑白虚线统一 */
             for (const [cx, cy, dx, dy] of corners) {
               /* 先画一层更粗的黑线作为衬底 */
               cursorCtx.strokeStyle = "rgba(0, 0, 0, 0.8)";
@@ -3841,24 +4275,36 @@ color = applyColorAdjust(color);
               cursorCtx.stroke();
             }
 
-            /* ★ 尺寸文字：白底矩形 + 黑字（无圆角） */
+            /* ★ 尺寸文字：白底矩形 + 黑字
+               ------------------------------------------------------------
+               描边方案在小字号下容易发糊，改成一个纯白实心矩形垫底，
+               黑字直接盖在上面，边缘干净、对比明确。
+               矩形不加圆角，贴合工具软件的硬朗风格。 */
             cursorCtx.font = "bold 13px monospace";
             cursorCtx.textAlign = "center";
             cursorCtx.textBaseline = "middle";
             const label = Math.round(s.w) + "×" + Math.round(s.h);
 
+            /* 测量文字宽度，据此画一个刚好包住它的白底矩形 */
             const textW = cursorCtx.measureText(label).width;
             const padX = 6, boxH = 20;
             const boxW = textW + padX * 2;
             const boxCx = sx + sw / 2;
-            const boxCy = sy - 6 - 6;
+            const boxCy = sy - 6 - 6;          /* 位于上边框上方，留 6px 间距 */
 
             cursorCtx.fillStyle = "rgba(255, 255, 255, 0.96)";
-            cursorCtx.fillRect(boxCx - boxW / 2, boxCy - boxH / 2, boxW, boxH);
+            cursorCtx.fillRect(
+              boxCx - boxW / 2,
+              boxCy - boxH / 2,
+              boxW,
+              boxH
+            );
 
+            /* 黑字：no-round rect 已垫底，直接画居中文字 */
             cursorCtx.fillStyle = "#000000";
             cursorCtx.fillText(label, boxCx, boxCy);
 
+            /* 恢复文本基线，避免影响后续绘制 */
             cursorCtx.textBaseline = "alphabetic";
 
             /* ★ 悬停高亮：把鼠标悬停到的边/角加粗描一遍，作为可拖拽提示 */
@@ -3895,9 +4341,15 @@ color = applyColorAdjust(color);
               cursorCtx.restore();
             }
 
-            /* ★ 磁吸提示：拖动吸附到图像边缘时，沿该边缘画绿色实线 */
-            /* ★ 磁吸提示：被吸附的选区边缘高亮（紫红，类似 PS 参考线）
-               画在【选区自己被吸附的那条边】上，直观看出哪条边吸住了。 */
+            /* ★ 磁吸提示：被吸附的选框边缘高亮
+               ------------------------------------------------------------
+               原来只在 cropAdjusting（拖边框）时显示，且画在【图像边界】上，
+               拖动中心整体平移时完全看不到。
+               现在：
+                 · 条件补上 cropMovingCenter（中心拖动）
+                 · 颜色改为明亮的紫红色（贴近 Photoshop 的参考线配色）
+                 · 画在【选区自己被吸附的那条边】上，而不是图像边界，
+                   这样能直观看出「这条边吸住了」 */
             if ((cropAdjusting || cropMovingCenter || isCropSelecting) && cropSnapActive) {
               cursorCtx.save();
               cursorCtx.setLineDash([]);
@@ -3905,10 +4357,13 @@ color = applyColorAdjust(color);
               cursorCtx.lineWidth = 3;
               cursorCtx.lineCap = "butt";
 
+              /* 选区四条边的屏幕坐标 */
               const selL = sx;
               const selR = sx + sw;
               const selT = sy;
               const selB = sy + sh;
+
+              /* 外扩一点点，避免与黑白虚线重叠后看不清 */
               const ext = 6;
 
               if (cropSnapActive.left) {
@@ -3938,6 +4393,10 @@ color = applyColorAdjust(color);
               cursorCtx.restore();
             }
           }
+
+          /* ★ 扩图选区原先有独立的高亮绘制，现已与裁切选区合并，
+             统一由上面的 isCropModeActive 分支绘制（含越界部分）。
+             applyCrop 会按几何关系自动判断裁切 / 扩图 / 截断。 */
 
           if (selection) {
             const s = selection;
@@ -3986,7 +4445,7 @@ color = applyColorAdjust(color);
             }
             cursorCtx.setLineDash([]);
             cursorCtx.lineDashOffset = 0;
-            if (selection.isSquare) {
+                       if (selection.isSquare) {
               cursorCtx.font = "bold 12px monospace";
               cursorCtx.textAlign = "center";
               const label = selection.w + "×" + selection.h;
@@ -4461,6 +4920,18 @@ color = applyColorAdjust(color);
             }
           }
 
+          /* ★ 图层内容变了 → 羽化纹理必须重算
+             ------------------------------------------------------------
+             羽化纹理是「源图层的模糊副本」。源图层一改，副本就过期了。
+             把缓存标记置 -1，buildFeatherTexture 下次就会重建它，
+             否则涂抹后羽化区会显示旧内容。 */
+          if (dirtyRect && dirtyRect.layer === "mask") _maskFeatherTexPx = -1;
+          if (dirtyRect && dirtyRect.layer === "doodle") _doodleFeatherTexPx = -1;
+          if (!dirtyRect) {
+            _maskFeatherTexPx = -1;
+            _doodleFeatherTexPx = -1;
+          }
+
           scheduleRender(true);
         }
 
@@ -4743,6 +5214,7 @@ color = applyColorAdjust(color);
           const dx = curX - startX;
           const dy = curY - startY;
 
+          // 未按 Shift：保持原矩形逻辑，返回普通矩形
           if (!shiftKey) {
             return {
               x: Math.min(startX, curX),
@@ -4752,21 +5224,27 @@ color = applyColorAdjust(color);
             };
           }
 
+          // Shift：正方形约束
           const signX = dx >= 0 ? 1 : -1;
           const signY = dy >= 0 ? 1 : -1;
 
+          // Photoshop 手感：取较大位移方向作为边长
           let side = Math.max(Math.abs(dx), Math.abs(dy));
+          // 向下对齐到 32 的整倍数，最小 32
           side = Math.floor(side / SQUARE_GRID) * SQUARE_GRID;
           if (side < SQUARE_GRID) side = SQUARE_GRID;
 
+          // 起点为锚点，向拖拽方向扩展
           let x0 = signX > 0 ? startX : startX - side;
           let y0 = signY > 0 ? startY : startY - side;
 
+          // 边界修正：平移进图像，必要时缩小
           if (x0 < 0) x0 = 0;
           if (y0 < 0) y0 = 0;
           if (x0 + side > editWidth) x0 = Math.max(0, editWidth - side);
           if (y0 + side > editHeight) y0 = Math.max(0, editHeight - side);
 
+          // 若平移后仍越界（图像某边不足 side），缩小边长
           if (x0 + side > editWidth || y0 + side > editHeight) {
             side =
               Math.floor(
@@ -4785,7 +5263,9 @@ color = applyColorAdjust(color);
          */
         /* ============================================================
          * ★ 裁切框中心十字：点击可拖动整个选区
-         * 尺寸随框体变化 (w+h)/20，并做上下限约束。
+         * ------------------------------------------------------------
+         * 尺寸随框体变化：(w + h) / 20，并做上下限约束 ——
+         * 太小时点不中，太大时挡视线。
          * ============================================================ */
         function getCropCenterCrossSize(sel) {
           if (!sel) return 0;
@@ -4793,11 +5273,17 @@ color = applyColorAdjust(color);
           return Math.max(16, Math.min(80, raw));
         }
 
-        /* 把选区中心换算成页面坐标，并判断鼠标是否落在中心十字上
-           ★ 必须用 glCanvas.getBoundingClientRect，与 e.clientX/Y 同基准 */
+        /* 把选区中心换算成屏幕坐标（页面坐标，与事件 clientX/clientY 一致），
+           并判断鼠标是否落在中心十字上 */
         function hitCropCenter(clientX, clientY, sel) {
           if (!sel || sel.w <= 0 || sel.h <= 0) return null;
 
+          /* ★ 坐标基准必须与鼠标事件一致
+             ------------------------------------------------------------
+             getImageDisplayInfo() 返回的 offset 是「相对 cursorCanvas 宿主」的，
+             而 e.clientX/Y 是页面坐标 —— 两者直接比较会整体偏移，
+             表现为「看不见 / 点不中」。
+             这里改用 glCanvas 的 getBoundingClientRect 直接算页面坐标。 */
           const glRect = glCanvas.getBoundingClientRect();
           if (glRect.width <= 0 || glRect.height <= 0) return null;
 
@@ -4809,10 +5295,12 @@ color = applyColorAdjust(color);
           const cx = glRect.left + cxImg * scaleX;
           const cy = glRect.top + cyImg * scaleY;
 
+          /* 十字半径换算到屏幕（考虑缩放） */
           const size = getCropCenterCrossSize(sel);
           const r = Math.max((size / 2) * scaleX, (size / 2) * scaleY);
-          const hitR = Math.max(r, 10);
 
+          /* 命中区比视觉略大一点，方便点中 */
+          const hitR = Math.max(r, 10);
           const dx = clientX - cx;
           const dy = clientY - cy;
           if (dx * dx + dy * dy <= hitR * hitR) {
@@ -4869,6 +5357,9 @@ color = applyColorAdjust(color);
         }
 
         function doExpand(sel) {
+          /* ⚠️ 已废弃：Ctrl 扩图机制移除后不再有调用点。
+             扩图能力已合并进 applyCrop（选区越界即自动扩图），
+             此函数保留仅为减少大段删除带来的风险，后续可安全移除。 */
           const origW = editWidth;
           const origH = editHeight;
 
@@ -4905,9 +5396,9 @@ color = applyColorAdjust(color);
               const newEditData = new ImageData(newW, newH);
               const ed = newEditData.data;
               for (let i = 0; i < ed.length; i += 4) {
-                ed[i] = 128;
-                ed[i + 1] = 128;
-                ed[i + 2] = 128;
+                ed[i] = 0;
+                ed[i + 1] = 0;
+                ed[i + 2] = 0;
                 ed[i + 3] = 255;
               }
               const src = editImageData.data;
@@ -5038,18 +5529,21 @@ color = applyColorAdjust(color);
           }
           return result;
         }
-       
-        window.openRotateDialog = function () {
-          if (!editImageData) {
-            showToast("⚠️ 没有可旋转的图片");
-            return;
-          }
 
-          if (document.querySelector(".rotate-dialog-overlay")) return;
+        /* ========== 任意角度旋转（支持负数整数） ========== */
 
-          const overlay = document.createElement("div");
-          overlay.className = "rotate-dialog-overlay";
-          overlay.innerHTML = `
+window.openRotateDialog = function () {
+  if (!editImageData) {
+    showToast("⚠️ 没有可旋转的图片");
+    return;
+  }
+
+  // 防止重复弹框
+  if (document.querySelector(".rotate-dialog-overlay")) return;
+
+  const overlay = document.createElement("div");
+  overlay.className = "rotate-dialog-overlay";
+  overlay.innerHTML = `
     <div class="rotate-dialog-box">
       <div class="rotate-title">🔄 旋转图像</div>
       <div class="rotate-row">
@@ -5074,280 +5568,237 @@ color = applyColorAdjust(color);
       </div>
     </div>
   `;
-          document.body.appendChild(overlay);
+  document.body.appendChild(overlay);
 
-          const input = overlay.querySelector("#rotateAngleInput");
-          input.focus();
-          input.select();
+  const input = overlay.querySelector("#rotateAngleInput");
+  input.focus();
+  input.select();
 
-          function close() {
-            overlay.remove();
-          }
+  function close() {
+    overlay.remove();
+  }
 
-          function confirmRotate() {
-            let v = parseInt(input.value, 10);
-            if (isNaN(v)) {
-              showToast("❌ 请输入整数角度");
-              input.focus();
-              return;
-            }
-            v = ((v % 360) + 360) % 360;
-            if (v > 180) v -= 360; // 映射到 -180 ~ 180
-            if (v === 0) {
-              close();
-              showToast("💡 角度为 0，无需旋转");
-              return;
-            }
-            close();
-            rotateImageByAngle(v);
-          }
+  function confirmRotate() {
+    let v = parseInt(input.value, 10);
+    if (isNaN(v)) {
+      showToast("❌ 请输入整数角度");
+      input.focus();
+      return;
+    }
+    // 规范到 -360 ~ 360，保留负号
+    v = ((v % 360) + 360) % 360;
+    if (v > 180) v -= 360; // 映射到 -180 ~ 180
+    if (v === 0) {
+      close();
+      showToast("💡 角度为 0，无需旋转");
+      return;
+    }
+    close();
+    rotateImageByAngle(v);
+  }
 
-          overlay
-            .querySelector("#rotateOkBtn")
-            .addEventListener("click", confirmRotate);
-          overlay
-            .querySelector("#rotateCancelBtn")
-            .addEventListener("click", close);
-          overlay.addEventListener("click", function (e) {
-            if (e.target === overlay) close();
-          });
-          input.addEventListener("keydown", function (e) {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              confirmRotate();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              close();
-            }
-          });
-        };
-        
-        function rotateImageByAngleData(
-          source,
-          angleDeg,
-          isMaskLike,
-          isDoodleLike,
-        ) {
-          const srcW = source.width;
-          const srcH = source.height;
-          const src = source.data;
+  overlay.querySelector("#rotateOkBtn").addEventListener("click", confirmRotate);
+  overlay.querySelector("#rotateCancelBtn").addEventListener("click", close);
+  overlay.addEventListener("click", function (e) {
+    if (e.target === overlay) close();
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      confirmRotate();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  });
+};
 
-          const rad = (angleDeg * Math.PI) / 180;
-          const cos = Math.cos(rad);
-          const sin = -Math.sin(rad);
+/**
+ * 按任意角度（度）旋转图像数据，正数顺时针，负数逆时针。
+ * 使用双线性插值，画布自动扩展。
+ * 返回 { imageData, width, height, offsetX, offsetY }
+ */
+function rotateImageByAngleData(source, angleDeg, isMaskLike, isDoodleLike) {
+  const srcW = source.width;
+  const srcH = source.height;
+  const src = source.data;
 
-          const srcCx = srcW / 2;
-          const srcCy = srcH / 2;
+  const rad = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = -Math.sin(rad);
 
-          const corners = [
-            [-srcCx, -srcCy],
-            [srcW - srcCx, -srcCy],
-            [-srcCx, srcH - srcCy],
-            [srcW - srcCx, srcH - srcCy],
-          ];
-          let minX = Infinity,
-            minY = Infinity,
-            maxX = -Infinity,
-            maxY = -Infinity;
-          for (const [x, y] of corners) {
-            const rx = x * cos + y * sin;
-            const ry = -x * sin + y * cos;
-            if (rx < minX) minX = rx;
-            if (rx > maxX) maxX = rx;
-            if (ry < minY) minY = ry;
-            if (ry > maxY) maxY = ry;
-          }
-          minX = Math.floor(minX);
-          minY = Math.floor(minY);
-          maxX = Math.ceil(maxX);
-          maxY = Math.ceil(maxY);
+  const srcCx = srcW / 2;
+  const srcCy = srcH / 2;
 
-          const newW = Math.max(1, maxX - minX);
-          const newH = Math.max(1, maxY - minY);
+  // 包围盒：y 向下坐标系，正角度 = 顺时针
+  const corners = [
+    [-srcCx, -srcCy],
+    [srcW - srcCx, -srcCy],
+    [-srcCx, srcH - srcCy],
+    [srcW - srcCx, srcH - srcCy],
+  ];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of corners) {
+    const rx = x * cos + y * sin;
+    const ry = -x * sin + y * cos;
+    if (rx < minX) minX = rx;
+    if (rx > maxX) maxX = rx;
+    if (ry < minY) minY = ry;
+    if (ry > maxY) maxY = ry;
+  }
+  minX = Math.floor(minX);
+  minY = Math.floor(minY);
+  maxX = Math.ceil(maxX);
+  maxY = Math.ceil(maxY);
 
-          const out = new ImageData(newW, newH);
-          const dst = out.data;
+  const newW = Math.max(1, maxX - minX);
+  const newH = Math.max(1, maxY - minY);
 
-          for (let dy = 0; dy < newH; dy++) {
-            for (let dx = 0; dx < newW; dx++) {
-              const rx = minX + dx + 0.5;
-              const ry = minY + dy + 0.5;
+  const out = new ImageData(newW, newH);
+  const dst = out.data;
 
-              const sxRel = rx * cos - ry * sin;
-              const syRel = rx * sin + ry * cos;
+  for (let dy = 0; dy < newH; dy++) {
+    for (let dx = 0; dx < newW; dx++) {
+      const rx = minX + dx + 0.5;
+      const ry = minY + dy + 0.5;
 
-              const sx = sxRel + srcCx;
-              const sy = syRel + srcCy;
+      // 逆变换：y 向下坐标系，正角度 = 顺时针
+      const sxRel = rx * cos - ry * sin;
+      const syRel = rx * sin + ry * cos;
 
-              const di = (dy * newW + dx) * 4;
+      const sx = sxRel + srcCx;
+      const sy = syRel + srcCy;
 
-              if (sx < 0 || sx >= srcW || sy < 0 || sy >= srcH) {
-                if (isDoodleLike) {
-                  dst[di] = 0;
-                  dst[di + 1] = 0;
-                  dst[di + 2] = 0;
-                  dst[di + 3] = 0;
-                } else {
-                  dst[di] = 0;
-                  dst[di + 1] = 0;
-                  dst[di + 2] = 0;
-                  dst[di + 3] = 255;
-                }
-                continue;
-              }
+      const di = (dy * newW + dx) * 4;
 
-              const x0 = Math.floor(sx - 0.5);
-              const y0 = Math.floor(sy - 0.5);
-              const fx = sx - 0.5 - x0;
-              const fy = sy - 0.5 - y0;
-
-              const x0c = Math.min(srcW - 1, Math.max(0, x0));
-              const y0c = Math.min(srcH - 1, Math.max(0, y0));
-              const x1c = Math.min(srcW - 1, Math.max(0, x0 + 1));
-              const y1c = Math.min(srcH - 1, Math.max(0, y0 + 1));
-
-              const i00 = (y0c * srcW + x0c) * 4;
-              const i10 = (y0c * srcW + x1c) * 4;
-              const i01 = (y1c * srcW + x0c) * 4;
-              const i11 = (y1c * srcW + x1c) * 4;
-
-              for (let c = 0; c < 4; c++) {
-                const v00 = src[i00 + c];
-                const v10 = src[i10 + c];
-                const v01 = src[i01 + c];
-                const v11 = src[i11 + c];
-                const top = v00 * (1 - fx) + v10 * fx;
-                const bottom = v01 * (1 - fx) + v11 * fx;
-                dst[di + c] = Math.round(top * (1 - fy) + bottom * fy);
-              }
-            }
-          }
-
-          if (isMaskLike) {
-            for (let i = 0; i < dst.length; i += 4) {
-              const v = dst[i] > 128 ? 255 : 0;
-              dst[i] = v;
-              dst[i + 1] = v;
-              dst[i + 2] = v;
-              dst[i + 3] = 255;
-            }
-          } else if (isDoodleLike) {
-            for (let i = 0; i < dst.length; i += 4) {
-              if (dst[i + 3] < 16) {
-                dst[i] = 0;
-                dst[i + 1] = 0;
-                dst[i + 2] = 0;
-                dst[i + 3] = 0;
-              } else {
-                dst[i + 3] = 255;
-              }
-            }
-          }
-
-          return { imageData: out, width: newW, height: newH };
+      if (sx < 0 || sx >= srcW || sy < 0 || sy >= srcH) {
+        if (isDoodleLike) {
+          dst[di] = 0; dst[di + 1] = 0; dst[di + 2] = 0; dst[di + 3] = 0;
+        } else {
+          dst[di] = 0; dst[di + 1] = 0; dst[di + 2] = 0; dst[di + 3] = 255;
         }
+        continue;
+      }
 
-        window.rotateImageByAngle = function (angleDeg) {
-          if (!editImageData) {
-            showToast("⚠️ 没有可旋转的图片");
-            return;
-          }
+      const x0 = Math.floor(sx - 0.5);
+      const y0 = Math.floor(sy - 0.5);
+      const fx = sx - 0.5 - x0;
+      const fy = sy - 0.5 - y0;
 
-          if (
-            editImageData.width !== editWidth ||
-            editImageData.height !== editHeight
-          ) {
-            console.warn("尺寸不一致，自动修正 editWidth/editHeight");
-            editWidth = editImageData.width;
-            editHeight = editImageData.height;
-          }
+      const x0c = Math.min(srcW - 1, Math.max(0, x0));
+      const y0c = Math.min(srcH - 1, Math.max(0, y0));
+      const x1c = Math.min(srcW - 1, Math.max(0, x0 + 1));
+      const y1c = Math.min(srcH - 1, Math.max(0, y0 + 1));
 
-          showProcessing(`🔄 旋转 ${angleDeg}° 中...`);
+      const i00 = (y0c * srcW + x0c) * 4;
+      const i10 = (y0c * srcW + x1c) * 4;
+      const i01 = (y1c * srcW + x0c) * 4;
+      const i11 = (y1c * srcW + x1c) * 4;
 
-          setTimeout(() => {
-            try {
-              const rotatedEdit = rotateImageByAngleData(
-                editImageData,
-                angleDeg,
-                false,
-                false,
-              );
-              const newW = rotatedEdit.width;
-              const newH = rotatedEdit.height;
+      for (let c = 0; c < 4; c++) {
+        const v00 = src[i00 + c];
+        const v10 = src[i10 + c];
+        const v01 = src[i01 + c];
+        const v11 = src[i11 + c];
+        const top = v00 * (1 - fx) + v10 * fx;
+        const bottom = v01 * (1 - fx) + v11 * fx;
+        dst[di + c] = Math.round(top * (1 - fy) + bottom * fy);
+      }
+    }
+  }
 
-              if (Math.max(newW, newH) > MAX_EXPORT_LONG_EDGE) {
-                hideProcessing();
-                showToast(
-                  `❌ 旋转后尺寸 ${newW}×${newH} 超过长边 ${MAX_EXPORT_LONG_EDGE} 限制`,
-                );
-                return;
-              }
+  if (isMaskLike) {
+    for (let i = 0; i < dst.length; i += 4) {
+      const v = dst[i] > 128 ? 255 : 0;
+      dst[i] = v; dst[i + 1] = v; dst[i + 2] = v; dst[i + 3] = 255;
+    }
+  } else if (isDoodleLike) {
+    for (let i = 0; i < dst.length; i += 4) {
+      if (dst[i + 3] < 16) {
+        dst[i] = 0; dst[i + 1] = 0; dst[i + 2] = 0; dst[i + 3] = 0;
+      } else {
+        dst[i + 3] = 255;
+      }
+    }
+  }
 
-              const rotatedMask = rotateImageByAngleData(
-                maskData,
-                angleDeg,
-                true,
-                false,
-              ).imageData;
-              const rotatedDoodle = rotateImageByAngleData(
-                doodleLayerData,
-                angleDeg,
-                false,
-                true,
-              ).imageData;
+  return { imageData: out, width: newW, height: newH };
+}
 
-              editImageData = rotatedEdit.imageData;
-              maskData = rotatedMask;
-              doodleLayerData = rotatedDoodle;
-              editWidth = newW;
-              editHeight = newH;
+window.rotateImageByAngle = function (angleDeg) {
+  if (!editImageData) {
+    showToast("⚠️ 没有可旋转的图片");
+    return;
+  }
 
-              originalImageData = new ImageData(
-                new Uint8ClampedArray(editImageData.data),
-                newW,
-                newH,
-              );
-              originalPreviewData = new ImageData(
-                new Uint8ClampedArray(editImageData.data),
-                newW,
-                newH,
-              );
+  // 校验一致性
+  if (editImageData.width !== editWidth || editImageData.height !== editHeight) {
+    console.warn("尺寸不一致，自动修正 editWidth/editHeight");
+    editWidth = editImageData.width;
+    editHeight = editImageData.height;
+  }
 
-              if (isCropModeActive) {
-                isCropModeActive = false;
-                cropBtn.classList.remove("active-crop");
-                cropSelection = null;
-              }
+  showProcessing(`🔄 旋转 ${angleDeg}° 中...`);
 
-              resizeEnabled = false;
-              resizeEditedAfter = false;
-              resizeRatioValue = 1.0;
-              resizeRatioInput.value = "1.00";
-              updateResizeUI();
+  setTimeout(() => {
+    try {
+      const rotatedEdit = rotateImageByAngleData(editImageData, angleDeg, false, false);
+      const newW = rotatedEdit.width;
+      const newH = rotatedEdit.height;
 
-              glCanvas.width = newW;
-              glCanvas.height = newH;
-              glCanvas.style.width = newW + "px";
-              glCanvas.style.height = newH + "px";
+      if (Math.max(newW, newH) > MAX_EXPORT_LONG_EDGE) {
+        hideProcessing();
+        showToast(`❌ 旋转后尺寸 ${newW}×${newH} 超过长边 ${MAX_EXPORT_LONG_EDGE} 限制`);
+        return;
+      }
 
-              pushUndo();
-              rebuildTextures();
-              updateUI();
-              fitToScreen();
-              drawSelectionOverlay();
-              renderGL();
+      const rotatedMask = rotateImageByAngleData(maskData, angleDeg, true, false).imageData;
+      const rotatedDoodle = rotateImageByAngleData(doodleLayerData, angleDeg, false, true).imageData;
 
-              markEditedAfterResize();
+      editImageData = rotatedEdit.imageData;
+      maskData = rotatedMask;
+      doodleLayerData = rotatedDoodle;
+      editWidth = newW;
+      editHeight = newH;
 
-              hideProcessing();
-              showToast(`✅ 已旋转 ${angleDeg}°: ${editWidth}×${editHeight}`);
-            } catch (err) {
-              console.error("旋转错误:", err);
-              hideProcessing();
-              showToast("⚠️ 旋转失败: " + err.message);
-            }
-          }, 50);
-        };
+      originalImageData = new ImageData(new Uint8ClampedArray(editImageData.data), newW, newH);
+      originalPreviewData = new ImageData(new Uint8ClampedArray(editImageData.data), newW, newH);
+
+      if (isCropModeActive) {
+        isCropModeActive = false;
+        cropBtn.classList.remove("active-crop");
+        cropSelection = null;
+      }
+
+      resizeEnabled = false;
+      resizeEditedAfter = false;
+      resizeRatioValue = 1.0;
+      resizeRatioInput.value = "1.00";
+      updateResizeUI();
+
+      glCanvas.width = newW;
+      glCanvas.height = newH;
+      glCanvas.style.width = newW + "px";
+      glCanvas.style.height = newH + "px";
+
+      pushUndo();
+      rebuildTextures();
+      updateUI();
+      fitToScreen();
+      drawSelectionOverlay();
+      renderGL();
+
+      markEditedAfterResize();
+
+      hideProcessing();
+      showToast(`✅ 已旋转 ${angleDeg}°: ${editWidth}×${editHeight}`);
+    } catch (err) {
+      console.error("旋转错误:", err);
+      hideProcessing();
+      showToast("⚠️ 旋转失败: " + err.message);
+    }
+  }, 50);
+};
 
         function buildCompareLayout() {
           if (compareLayout) return;
@@ -5385,6 +5836,7 @@ color = applyColorAdjust(color);
           wrapper.appendChild(compareLayout);
         }
 
+        /* ★ 对比模式左侧取图：优先参考图（插件专有），否则用原图 */
         function getCompareLeftImageData() {
           if (compareLeftSource === "reference" && referenceImageData) {
             return referenceImageData;
@@ -5392,6 +5844,7 @@ color = applyColorAdjust(color);
           return originalPreviewData;
         }
 
+        /* 参考图就绪后才显示按钮，避免点了没反应 */
         function updateReferenceButton() {
           const btn = document.getElementById("compareReferenceBtn");
           if (!btn) return;
@@ -5409,34 +5862,58 @@ color = applyColorAdjust(color);
           compareOriginalCanvas.getContext("2d").putImageData(src, 0, 0);
           compareOriginalCanvas.style.width = src.width + "px";
           compareOriginalCanvas.style.height = src.height + "px";
-
-          const leftLabel = compareLayout?.querySelector(
-            ".left-half .half-label",
-          );
-          if (leftLabel) {
-            leftLabel.textContent =
-              compareLeftSource === "reference" ? "参考图" : "原图";
-          }
         }
 
         function syncCompareTransform() {
           if (!isCompareMode || !compareOriginalContainer) return;
-
           compareOriginalContainer.style.transform =
             "translate(" + panX + "px, " + panY + "px) scale(" + zoom + ")";
-
-          const compensate = compareRightCompensate || 1;
-          const rightScale = zoom * compensate;
-
-          canvasContainer.style.transform =
-            "translate(" +
-            panX +
-            "px, " +
-            panY +
-            "px) scale(" +
-            rightScale +
-            ")";
         }
+
+        /* ★ 在「原图」与「参考图」之间切换对比模式左侧内容（插件专有） */
+        window.toggleCompareReference = function () {
+          if (!referenceImageData) {
+            showToast("⚠️ 没有参考图");
+            return;
+          }
+          if (!isCompareMode) {
+            showToast("💡 请先开启「对比图像」");
+            return;
+          }
+
+          compareLeftSource =
+            compareLeftSource === "reference" ? "original" : "reference";
+
+          drawOriginalToCompareCanvas();
+
+          const leftSrc = getCompareLeftImageData();
+          if (leftSrc) {
+            compareBaseW = leftSrc.width;
+            compareBaseH = leftSrc.height;
+            const renderW = window.__canvasRenderW || editWidth;
+            const renderH = window.__canvasRenderH || editHeight;
+            const compX = compareBaseW / Math.max(renderW, 1);
+            const compY = compareBaseH / Math.max(renderH, 1);
+            compareRightCompensate = (compX + compY) / 2 || 1;
+          }
+
+          fitToScreen();
+          resizeCursorCanvas();
+
+          const btn = document.getElementById("compareReferenceBtn");
+          if (btn) {
+            btn.classList.toggle(
+              "active-crop",
+              compareLeftSource === "reference",
+            );
+          }
+
+          showToast(
+            compareLeftSource === "reference"
+              ? "🔍 左：参考图 / 右：编辑图"
+              : "🔍 左：原图 / 右：编辑图",
+          );
+        };
 
         window.toggleCompare = function () {
           if (!originalPreviewData || !editImageData) {
@@ -5449,17 +5926,6 @@ color = applyColorAdjust(color);
 
           if (isCompareMode) {
             buildCompareLayout();
-
-            const leftSrc = getCompareLeftImageData();
-            compareBaseW = leftSrc.width;
-            compareBaseH = leftSrc.height;
-
-            const renderW = window.__canvasRenderW || editWidth;
-            const renderH = window.__canvasRenderH || editHeight;
-
-            const compX = compareBaseW / Math.max(renderW, 1);
-            const compY = compareBaseH / Math.max(renderH, 1);
-            compareRightCompensate = (compX + compY) / 2 || 1;
 
             const rightHalf = document.getElementById("compareRightHalf");
             rightHalf.appendChild(canvasContainer);
@@ -5482,12 +5948,6 @@ color = applyColorAdjust(color);
 
             compareLayout.classList.remove("active");
 
-            compareRightCompensate = 1;
-            compareLeftSource = "original";
-
-            const refBtn = document.getElementById("compareReferenceBtn");
-            if (refBtn) refBtn.classList.remove("active-crop");
-
             resizeCursorCanvas();
             fitToScreen();
             resizeCursorCanvas();
@@ -5495,49 +5955,6 @@ color = applyColorAdjust(color);
             if (btn) btn.classList.remove("active-crop");
             showToast("🔍 已退出对比模式");
           }
-        };
-
-        window.toggleCompareReference = function () {
-          if (!referenceImageData) {
-            showToast("⚠️ 没有参考图");
-            return;
-          }
-
-          if (!isCompareMode) {
-            toggleCompare();
-          }
-
-          compareLeftSource =
-            compareLeftSource === "reference" ? "original" : "reference";
-
-          drawOriginalToCompareCanvas();
-
-          const leftSrc = getCompareLeftImageData();
-          compareBaseW = leftSrc.width;
-          compareBaseH = leftSrc.height;
-
-          const renderW = window.__canvasRenderW || editWidth;
-          const renderH = window.__canvasRenderH || editHeight;
-          const compX = compareBaseW / Math.max(renderW, 1);
-          const compY = compareBaseH / Math.max(renderH, 1);
-          compareRightCompensate = (compX + compY) / 2 || 1;
-
-          fitToScreen();
-          resizeCursorCanvas();
-
-          const btn = document.getElementById("compareReferenceBtn");
-          if (btn) {
-            btn.classList.toggle(
-              "active-crop",
-              compareLeftSource === "reference",
-            );
-          }
-
-          showToast(
-            compareLeftSource === "reference"
-              ? "🔍 左：参考图 / 右：编辑图"
-              : "🔍 左：原图 / 右：编辑图",
-          );
         };
 
         function getMorphCanvas(w, h) {
@@ -6259,7 +6676,11 @@ color = applyColorAdjust(color);
               );
               if (centerHit) {
                 cropMovingCenter = true;
-                cropMoveStart = { sel: { ...cropSelection }, px: x, py: y };
+                cropMoveStart = {
+                  sel: { ...cropSelection },
+                  px: x,
+                  py: y,
+                };
                 cropSnapActive = null;
                 return;
               }
@@ -6375,7 +6796,9 @@ color = applyColorAdjust(color);
             y = Math.round(pos.y);
 
           /* ★ 悬停提示：裁切模式下、未在拖动时，检测是否悬停在选区边框上，
-             用于高亮该边框并把鼠标换成对应方向的缩放光标。 */
+             用于高亮该边框并把鼠标换成对应方向的缩放光标。
+             ★ 中心十字优先：悬停在它上面时显示「移动」光标，
+               并置空边框悬停状态，避免两套高亮同时出现。 */
           if (isCropModeActive && !cropAdjusting && !cropMovingCenter && !isCropSelecting) {
             const centerHover = cropSelection
               ? hitCropCenter(e.clientX, e.clientY, cropSelection)
@@ -6416,7 +6839,9 @@ color = applyColorAdjust(color);
              Ctrl 扩图并入裁切后，越界选区由 isCropModeActive 分支统一处理。 */
 
           /* ★ 拖动中心十字：整体平移选区
-             左右/上下同时靠近两条边时，只取更近的那条吸附。 */
+             ------------------------------------------------------------
+             保持原有的边缘磁吸能力。同时靠近上下（或左右）两条边时，
+             只取距离更近的那一条吸附，避免框被强行拉伸变形。 */
           if (cropMovingCenter && isCropModeActive && cropMoveStart) {
             const dx = x - cropMoveStart.px;
             const dy = y - cropMoveStart.py;
@@ -6425,6 +6850,7 @@ color = applyColorAdjust(color);
             let nx = s0.x + dx;
             let ny = s0.y + dy;
 
+            /* 四处边缘到图像边界的距离（平移时四条边同步移动） */
             const dLeft = Math.abs(nx - 0);
             const dRight = Math.abs(nx + s0.w - editWidth);
             const dTop = Math.abs(ny - 0);
@@ -6433,10 +6859,13 @@ color = applyColorAdjust(color);
             const snapFlags = { left: false, right: false, top: false, bottom: false };
             const th = CROP_SNAP_THRESHOLD;
 
+            /* 水平方向：左右两条边只取更近的那条 */
             if (dLeft <= th || dRight <= th) {
               if (dLeft <= dRight) { nx = 0; snapFlags.left = true; }
               else { nx = editWidth - s0.w; snapFlags.right = true; }
             }
+
+            /* 垂直方向：上下两条边只取更近的那条 */
             if (dTop <= th || dBottom <= th) {
               if (dTop <= dBottom) { ny = 0; snapFlags.top = true; }
               else { ny = editHeight - s0.h; snapFlags.bottom = true; }
@@ -6469,12 +6898,21 @@ color = applyColorAdjust(color);
           }
 
           if (isCropSelecting && isCropModeActive) {
-            /* ★ 初始拖拽也支持吸附：起点固定，只有跟随鼠标的那条边参与 */
-            let x1 = x, y1 = y;
+            /* 保留正负方向信息，便于后续判定与调整（applyCrop 会做归一化） */
+            let x0 = cropStartX, y0 = cropStartY, x1 = x, y1 = y;
 
+            /* ★ 初始拖拽也支持吸附
+               ------------------------------------------------------------
+               原来这一路径直接赋值，完全没有磁吸，和后续拖边框的手感不一致。
+               这里对「当前拖动的这条边」做与 snapCropEdge 相同的吸附判断：
+                 · 起点固定不动，只有跟随鼠标的那条边参与吸附
+                 · 同时靠近左右（或上下）两条图像边界时，取更近的那条
+               吸附状态写入 cropSnapActive，复用同一套紫红提示绘制。 */
             const snapFlags = { left: false, right: false, top: false, bottom: false };
             const th = CROP_SNAP_THRESHOLD;
 
+            /* 判断「跟随鼠标的这条边」靠近哪一侧的边界
+               x 方向的边：起点在左则拖右边界，反之拖左边界 */
             const movingRight = x >= cropStartX;
             const movingBottom = y >= cropStartY;
 
@@ -6494,6 +6932,7 @@ color = applyColorAdjust(color);
               else if (Math.abs(y - editHeight) <= th) { y1 = editHeight; snapFlags.bottom = true; }
             }
 
+            /* 起点本身如果贴着边界，也标出来 */
             if (Math.abs(cropStartX - 0) <= th) snapFlags.left = true;
             if (Math.abs(cropStartX - editWidth) <= th) snapFlags.right = true;
             if (Math.abs(cropStartY - 0) <= th) snapFlags.top = true;
@@ -6502,10 +6941,10 @@ color = applyColorAdjust(color);
             cropSnapActive = snapFlags;
 
             cropSelection = {
-              x: Math.min(cropStartX, x1),
-              y: Math.min(cropStartY, y1),
-              w: Math.abs(x1 - cropStartX),
-              h: Math.abs(y1 - cropStartY),
+              x: Math.min(x0, x1),
+              y: Math.min(y0, y1),
+              w: Math.abs(x1 - x0),
+              h: Math.abs(y1 - y0),
             };
             drawAllOverlay(e.clientX, e.clientY);
             return;
@@ -6530,8 +6969,9 @@ color = applyColorAdjust(color);
             drawAllOverlay(e.clientX, e.clientY);
             return;
           }
-          if (isSelecting) {
+         if (isSelecting) {
             if (currentTool === "rect") {
+              // 矩形工具：Shift 按下时约束为正方形（边长 32 整倍数），否则保持原矩形
               selection = snapSquareSelection(
                 selectStartX,
                 selectStartY,
@@ -6540,6 +6980,7 @@ color = applyColorAdjust(color);
                 e.shiftKey,
               );
             } else {
+              // 圆形等其他选区保持原逻辑
               selection = {
                 x: Math.min(selectStartX, x),
                 y: Math.min(selectStartY, y),
@@ -6640,8 +7081,9 @@ color = applyColorAdjust(color);
             return;
           }
 
-          if (isSelecting) {
+                    if (isSelecting) {
             isSelecting = false;
+            // 正方形选区最小边 32，普通矩形/圆形最小 3
             const minSide = selection && selection.isSquare ? SQUARE_GRID : 3;
             if (selection && selection.w >= minSide && selection.h >= minSide) {
               applySelection();
@@ -6681,6 +7123,7 @@ color = applyColorAdjust(color);
           }
 
           if (
+            isCropSelecting ||
             cropAdjusting ||
             isSelecting ||
             isDoodleSelecting
@@ -6907,6 +7350,29 @@ color = applyColorAdjust(color);
             { passive: false },
           );
         }
+
+        /* ★ 羽化滑块：只触发重绘，不写 colorParams
+           ------------------------------------------------------------
+           羽化是「渲染期参数」，不参与颜色计算的 undo 快照，
+           所以单独绑定，只做「同步数值 + 调度渲染」。 */
+        const bindFeatherSlider = function (id, valId) {
+          const slider = document.getElementById(id);
+          const input = document.getElementById(valId);
+          if (!slider || !input) return;
+          slider.addEventListener("input", function () {
+            input.value = this.value;
+            scheduleRender();
+          });
+          input.addEventListener("input", function () {
+            let v = parseInt(this.value, 10);
+            if (!isFinite(v)) v = 0;
+            v = Math.max(0, Math.min(100, v));
+            slider.value = String(v);
+            scheduleRender();
+          });
+        };
+        bindFeatherSlider("maskFeatherSlider", "maskFeatherVal");
+        bindFeatherSlider("doodleFeatherSlider", "doodleFeatherVal");
 
         bindColorSlider("textureSlider", "textureVal", "texture");
         bindColorSlider("saturationSlider", "saturationVal", "saturation");
@@ -7386,6 +7852,7 @@ color = applyColorAdjust(color);
               const lb = largeBlurCPU[i + 2] / 255;
 
               if (textureAmount > 0) {
+                /* 正值：锐化，仅作用于边缘 */
                 const wL = Math.max(px - 1, 0);
                 const wR = Math.min(px + 1, w - 1);
                 const wU = Math.max(py - 1, 0);
@@ -7425,6 +7892,7 @@ color = applyColorAdjust(color);
                 g = Math.min(1, Math.max(0, g));
                 b = Math.min(1, Math.max(0, b));
               } else {
+                /* 负值：柔化，向大半径模糊结果插值 */
                 const t = Math.min(1, Math.max(0, -textureAmount / 4.0));
                 r = r + (lr - r) * t;
                 g = g + (lg - g) * t;
@@ -7804,6 +8272,155 @@ color = applyColorAdjust(color);
           commitResizeRatio();
         });
 
+        /* ============================================================
+         *  导出用的 CPU 羽化
+         * ------------------------------------------------------------
+         * 编辑器里的羽化是在 WebGL 采样阶段完成的，图层数据本身仍是硬边，
+         * 所以直接导出原始数据就「看不到羽化」——必须在这里补一次。
+         *
+         * 算法与 GPU 端保持一致：
+         *   · 半径基准用短边（maxPx = 短边 × 5%）
+         *   · 可分离高斯（先横向、再纵向）
+         *   · 多遍叠加（每遍 step 变小），与 buildFeatherTexture 同参数
+         *   · 预乘 alpha：避免透明区的黑色 RGB 混进颜色导致灰边
+         *
+         * 只对【整图】做一次，属于导出时的一次性开销。
+         * ============================================================ */
+        function applyFeatherCPU(imageData, featherPx, isMaskLayer) {
+          const px = Math.round(featherPx || 0);
+          if (px <= 0 || !imageData) return imageData;
+
+          const w = imageData.width;
+          const h = imageData.height;
+          if (w <= 0 || h <= 0) return imageData;
+
+          const shortSide = Math.min(w, h);
+          const maxPx = Math.max(8, Math.round(shortSide * 0.05));
+          const radiusPx = Math.max(1, Math.round((px / 100) * maxPx));
+          const stepPx = Math.max(0.25, radiusPx / 4);
+          const passCount = Math.min(4, Math.max(1, Math.ceil(radiusPx / 8)));
+          const passStepPx = Math.max(0.25, stepPx / Math.sqrt(passCount));
+
+          /* 与 computeGaussianKernel(4) 完全相同的 9 点权重 */
+          const sigma = Math.max(4 / 2, 0.5);
+          const weights = new Float32Array(9);
+          let wsum = 0;
+          for (let i = -4; i <= 4; i++) {
+            const wv = Math.exp(-(i * i) / (2 * sigma * sigma));
+            weights[i + 4] = wv;
+            wsum += wv;
+          }
+          for (let i = 0; i < 9; i++) weights[i] /= wsum;
+
+          /* ★ 用「调用方声明的图层类型」区分，不要靠猜
+             ------------------------------------------------------------
+             之前靠「alpha 是否全为 255」判断遮罩，这是错的：
+             maskData 初始化时把整块 buffer 都清成 0（含 alpha），
+             于是遮罩被误判成涂鸦、走了预乘 alpha 路径 ——
+             alpha=0 让预乘后所有通道都变成 0，模糊完还是 0，
+             最后写回时又被拉成纯白/纯黑，中间值永远是 0。
+
+             遮罩：强度在 R 通道，alpha 无意义，直接按 RGB 模糊。
+             涂鸦：颜色在 RGB、不透明度在 alpha，必须预乘。 */
+          const src = imageData.data;
+          let buf = new Float32Array(w * h * 4);
+
+          if (isMaskLayer) {
+            for (let i = 0; i < src.length; i += 4) {
+              buf[i] = src[i] / 255;
+              buf[i + 1] = src[i + 1] / 255;
+              buf[i + 2] = src[i + 2] / 255;
+              buf[i + 3] = 1.0;
+            }
+          } else {
+            for (let i = 0; i < src.length; i += 4) {
+              const a = src[i + 3] / 255;
+              buf[i] = (src[i] / 255) * a;
+              buf[i + 1] = (src[i + 1] / 255) * a;
+              buf[i + 2] = (src[i + 2] / 255) * a;
+              buf[i + 3] = a;
+            }
+          }
+
+          const tmp = new Float32Array(w * h * 4);
+          const clampIdx = function (v, max) {
+            return v < 0 ? 0 : v > max ? max : v;
+          };
+
+          for (let p = 0; p < passCount; p++) {
+            /* 横向：buf → tmp */
+            tmp.fill(0);
+            for (let y = 0; y < h; y++) {
+              const rowOff = y * w * 4;
+              for (let x = 0; x < w; x++) {
+                let r = 0, g = 0, b = 0, a = 0;
+                for (let k = -4; k <= 4; k++) {
+                  const sx = clampIdx(Math.round(x + k * passStepPx), w - 1);
+                  const si = rowOff + sx * 4;
+                  const wt = weights[k + 4];
+                  r += buf[si] * wt;
+                  g += buf[si + 1] * wt;
+                  b += buf[si + 2] * wt;
+                  a += buf[si + 3] * wt;
+                }
+                const di = rowOff + x * 4;
+                tmp[di] = r;
+                tmp[di + 1] = g;
+                tmp[di + 2] = b;
+                tmp[di + 3] = a;
+              }
+            }
+            /* 纵向：tmp → buf */
+            buf.fill(0);
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                let r = 0, g = 0, b = 0, a = 0;
+                for (let k = -4; k <= 4; k++) {
+                  const sy = clampIdx(Math.round(y + k * passStepPx), h - 1);
+                  const si = (sy * w + x) * 4;
+                  const wt = weights[k + 4];
+                  r += tmp[si] * wt;
+                  g += tmp[si + 1] * wt;
+                  b += tmp[si + 2] * wt;
+                  a += tmp[si + 3] * wt;
+                }
+                const di = (y * w + x) * 4;
+                buf[di] = r;
+                buf[di + 1] = g;
+                buf[di + 2] = b;
+                buf[di + 3] = a;
+              }
+            }
+          }
+
+          /* 写回 8 位：遮罩直接取 RGB，涂鸦先解预乘 */
+          const out = new Uint8ClampedArray(w * h * 4);
+          if (isMaskLayer) {
+            for (let i = 0; i < buf.length; i += 4) {
+              /* 遮罩：R 通道是强度，G/B 跟随 R 保持一致 */
+              const v = Math.round(buf[i] * 255);
+              out[i] = v;
+              out[i + 1] = v;
+              out[i + 2] = v;
+              out[i + 3] = 255;
+            }
+          } else {
+            for (let i = 0; i < buf.length; i += 4) {
+              const a = buf[i + 3];
+              if (a > 0.0001) {
+                out[i] = Math.round((buf[i] / a) * 255);
+                out[i + 1] = Math.round((buf[i + 1] / a) * 255);
+                out[i + 2] = Math.round((buf[i + 2] / a) * 255);
+              }
+              out[i + 3] = Math.round(a * 255);
+            }
+          }
+
+          const result = new ImageData(w, h);
+          result.data.set(out);
+          return result;
+        }
+
         function generateOutputImages() {
           const w = editWidth,
             h = editHeight;
@@ -7860,6 +8477,40 @@ color = applyColorAdjust(color);
                 false,
                 true,
               );
+            }
+          }
+
+          /* ★ 把编辑器里看到的羽化「烤」进导出的数据
+             ------------------------------------------------------------
+             编辑器的羽化只在 GPU 采样阶段生效，图层数据本身仍是硬边。
+             如果直接导出，回到主页看到的就是没有羽化的原始边缘。
+
+             这里对两个图层各做一次 CPU 高斯模糊，
+             参数与 buildFeatherTexture 完全一致，所以导出结果
+             与编辑器里看到的画面一致（所见即所得）。
+
+             顺序很重要：先缩放、再羽化。
+             如果先羽化再缩放，缩放插值会把已经柔化的边缘再抹一次，
+             过渡会比屏幕上更宽。 */
+          const _maskFeatherVal = parseFloat(
+            document.getElementById("maskFeatherSlider")?.value || "0",
+          );
+          const _doodleFeatherVal = parseFloat(
+            document.getElementById("doodleFeatherSlider")?.value || "0",
+          );
+
+          if (exportMask && isFinite(_maskFeatherVal) && _maskFeatherVal > 0) {
+            try {
+              exportMask = applyFeatherCPU(exportMask, _maskFeatherVal, true);
+            } catch (fe) {
+              console.warn("[导出] 遮罩羽化失败:", fe);
+            }
+          }
+          if (exportDoodle && isFinite(_doodleFeatherVal) && _doodleFeatherVal > 0) {
+            try {
+              exportDoodle = applyFeatherCPU(exportDoodle, _doodleFeatherVal, false);
+            } catch (fe) {
+              console.warn("[导出] 涂鸦羽化失败:", fe);
             }
           }
 
@@ -7932,12 +8583,30 @@ color = applyColorAdjust(color);
               exportH,
             );
             const maskPixels = maskImgData.data;
+            /* ★ 只有羽化为 0 时才做二值化
+               ------------------------------------------------------------
+               遮罩下游节点通常按 0/255 判断，所以历史上这里强制二值化。
+               但一旦用户设了遮罩羽化，二值化会把刚算好的渐变直接抹平，
+               导出的遮罩又变成硬边 —— 编辑器里看到的羽化就白做了。
+
+               现在：羽化 > 0 时保留原始灰度（渐变），
+                     羽化 = 0 时沿用旧的二值化，下游行为不变。 */
+            const _keepGradient = isFinite(_maskFeatherVal) && _maskFeatherVal > 0;
             for (let i = 0; i < maskPixels.length; i += 4) {
-              const val = maskPixels[i] > 128 ? 255 : 0;
-              maskPixels[i] = val;
-              maskPixels[i + 1] = val;
-              maskPixels[i + 2] = val;
-              maskPixels[i + 3] = 255;
+              if (_keepGradient) {
+                /* R/G/B 通道统一取原始强度，alpha 固定不透明 */
+                const v = maskPixels[i];
+                maskPixels[i] = v;
+                maskPixels[i + 1] = v;
+                maskPixels[i + 2] = v;
+                maskPixels[i + 3] = 255;
+              } else {
+                const val = maskPixels[i] > 128 ? 255 : 0;
+                maskPixels[i] = val;
+                maskPixels[i + 1] = val;
+                maskPixels[i + 2] = val;
+                maskPixels[i + 3] = 255;
+              }
             }
             maskOnlyCtx.putImageData(maskImgData, 0, 0);
           } else {
@@ -8120,46 +8789,48 @@ color = applyColorAdjust(color);
         };
 
         async function initFromURL(url) {
-          try {
-            const resp = await fetch(url);
-            const blob = await resp.blob();
-            const bitmap = await createImageBitmap(blob);
-            const w = bitmap.width,
-              h = bitmap.height;
+  try {
+    const resp = await fetch(url);
+    const blob = await resp.blob();
 
-            const out = new ImageData(w, h);
-            const tile = 1024; // 更小的 tile，避免单块 canvas 触发限制
+    const bitmap = await createImageBitmap(blob);
+    const w = bitmap.width, h = bitmap.height;
+    console.log("bitmap:", w, h);
 
-            for (let y = 0; y < h; y += tile) {
-              for (let x = 0; x < w; x += tile) {
-                const tw = Math.min(tile, w - x);
-                const th = Math.min(tile, h - y);
+    const out = new ImageData(w, h);
+    const tile = 1024; // 更小的 tile，避免单块 canvas 触发限制
 
-                const c = document.createElement("canvas");
-                c.width = tw;
-                c.height = th;
-                const cx = c.getContext("2d", { willReadFrequently: true });
-                cx.drawImage(bitmap, x, y, tw, th, 0, 0, tw, th);
+    for (let y = 0; y < h; y += tile) {
+      for (let x = 0; x < w; x += tile) {
+        const tw = Math.min(tile, w - x);
+        const th = Math.min(tile, h - y);
 
-                const part = cx.getImageData(0, 0, tw, th);
-                for (let ty = 0; ty < th; ty++) {
-                  const srcRow = ty * tw * 4;
-                  const dstRow = ((y + ty) * w + x) * 4;
-                  out.data.set(
-                    part.data.subarray(srcRow, srcRow + tw * 4),
-                    dstRow,
-                  );
-                }
-              }
-            }
+        // 每块用独立的小 canvas 绘制
+        const c = document.createElement("canvas");
+        c.width = tw;
+        c.height = th;
+        const cx = c.getContext("2d", { willReadFrequently: true });
+        cx.drawImage(bitmap, x, y, tw, th, 0, 0, tw, th);
 
-            bitmap.close();
-            initFromImageData(out, w, h);
-          } catch (e) {
-            console.error("图片加载失败:", e);
-            showToast("⚠️ 图片加载失败: " + e.message);
-          }
+        const part = cx.getImageData(0, 0, tw, th);
+        for (let ty = 0; ty < th; ty++) {
+          const srcRow = ty * tw * 4;
+          const dstRow = ((y + ty) * w + x) * 4;
+          out.data.set(part.data.subarray(srcRow, srcRow + tw * 4), dstRow);
         }
+      }
+    }
+
+
+    bitmap.close();
+    initFromImageData(out, w, h);
+  } catch (e) {
+    console.error("图片加载失败:", e);
+    showToast("⚠️ 图片加载失败: " + e.message);
+  }
+}
+
+
 
         function initFromImageData(imgData, w, h) {
           editWidth = w;
@@ -8229,7 +8900,7 @@ color = applyColorAdjust(color);
           resetHistory();
 
           updateUI();
-          const safeMax0 = probeCanvasMax();
+const safeMax0 = probeCanvasMax();
           const initScale = Math.min(1, safeMax0 / Math.max(w, h));
           window.__canvasRenderW = Math.max(1, Math.round(w * initScale));
           window.__canvasRenderH = Math.max(1, Math.round(h * initScale));
@@ -8400,29 +9071,57 @@ color = applyColorAdjust(color);
           updateHistoryButtons();
 
           updateUI();
-          const safeMax0 = probeCanvasMax();
-          const initScale = Math.min(
-            1,
-            safeMax0 / Math.max(editWidth, editHeight),
-          );
-          window.__canvasRenderW = Math.max(
-            1,
-            Math.round(editWidth * initScale),
-          );
-          window.__canvasRenderH = Math.max(
-            1,
-            Math.round(editHeight * initScale),
-          );
+const safeMax0 = probeCanvasMax();
+          const initScale = Math.min(1, safeMax0 / Math.max(editWidth, editHeight));
+          window.__canvasRenderW = Math.max(1, Math.round(editWidth * initScale));
+          window.__canvasRenderH = Math.max(1, Math.round(editHeight * initScale));
           fitToScreen();
           showToast(`✅ 已恢复到上次应用状态: ${editWidth}×${editHeight}`);
         }
 
-      function loadImage() {
+        /* ★ 带重试的参考图加载（ComfyUI 插件专有）
+           ------------------------------------------------------------
+           插件打开编辑器时，参考图刚写进 IndexedDB，
+           读取可能早于落库完成，所以这里重试若干次（默认 6 次 × 200ms）。 */
+        function loadReferenceWithRetry(referenceId, retries = 6, delay = 200) {
+          return DB.get(referenceId)
+            .then((dataUrl) => {
+              if (!dataUrl && retries > 0) {
+                return new Promise((r) => setTimeout(r, delay)).then(() =>
+                  loadReferenceWithRetry(referenceId, retries - 1, delay),
+                );
+              }
+              if (!dataUrl) {
+                console.warn("[BlueBox] 参考图始终未就绪:", referenceId);
+                return;
+              }
+              return fetch(dataUrl)
+                .then((r) => r.blob())
+                .then((blob) => createImageBitmap(blob))
+                .then((bitmap) => {
+                  const w = bitmap.width;
+                  const h = bitmap.height;
+                  const cvs = document.createElement("canvas");
+                  cvs.width = w;
+                  cvs.height = h;
+                  const ctx = cvs.getContext("2d");
+                  ctx.drawImage(bitmap, 0, 0);
+                  referenceImageData = ctx.getImageData(0, 0, w, h);
+                  bitmap.close();
+                  updateReferenceButton();
+                  console.log("[BlueBox] 参考图已加载:", w + "×" + h);
+                });
+            })
+            .catch((e) => console.warn("[BlueBox] 参考图加载失败:", e));
+        }
+
+        function loadImage() {
           const params = new URLSearchParams(window.location.search);
 
+          /* ★ 参考图（ComfyUI 插件专有）：URL 带 referenceId 时异步加载，
+               加载完成后 updateReferenceButton 才会显示「对比参考图」按钮。 */
           const referenceId = params.get("referenceId");
           if (referenceId) {
-            // 带重试的参考图读取，避免首次打开时 IndexedDB 尚未落库
             loadReferenceWithRetry(referenceId);
           }
 
@@ -8447,15 +9146,40 @@ color = applyColorAdjust(color);
           const imageId = params.get("imageId");
           if (imageId) {
             DB.get(imageId)
-              .then((dataUrl) => {
-                if (dataUrl) {
-                  initFromURL(dataUrl);
-                  DB.delete(imageId).catch(() => {});
-                } else {
+              .then((stored) => {
+                if (!stored) {
                   showToast("⚠️ 未找到图片");
+                  return;
+                }
+                /* ★ 删除时机很关键，不能在 createObjectURL 之前删。
+                   IndexedDB 里的 Blob 可能以「磁盘句柄」形式存在，
+                   记录被删后句柄可能失效，导致随后 fetch(objectURL)
+                   拿到的内容为空或损坏，createImageBitmap 报
+                   "The source image could not be decoded"。
+                   改为：数据用完之后再删。 */
+                /* ★ 支持两种存储形态：
+                     1) Blob / File —— 链路图大图走这条，不经过 base64
+                     2) dataURL 字符串 —— 主页与小图走这条
+                   大图转 base64 会生成几十 MB 的字符串，
+                   部分浏览器对 Data URL 长度有限制，会导致加载失败。 */
+                if (stored instanceof Blob) {
+                  const objUrl = URL.createObjectURL(stored);
+                  initFromURL(objUrl).finally(() => {
+                    /* 解码/绘制已经完成，此时才安全删除记录与释放 URL */
+                    setTimeout(() => {
+                      try { URL.revokeObjectURL(objUrl); } catch (e) {}
+                      DB.delete(imageId).catch(() => {});
+                    }, 3000);
+                  });
+                } else {
+                  DB.delete(imageId).catch(() => {});
+                  initFromURL(stored);
                 }
               })
-              .catch(() => {});
+              .catch((err) => {
+                console.error("读取图片失败:", err);
+                showToast("⚠️ 图片读取失败");
+              });
             return;
           }
 
@@ -8474,39 +9198,6 @@ color = applyColorAdjust(color);
               showToast("📷 等待图片...");
             }
           }, 2000);
-        }
-
-        // 带重试的参考图加载：IndexedDB 写入可能滞后于编辑器打开
-        function loadReferenceWithRetry(referenceId, retries = 6, delay = 200) {
-          DB.get(referenceId)
-            .then((dataUrl) => {
-              if (!dataUrl && retries > 0) {
-                return new Promise((r) => setTimeout(r, delay)).then(() =>
-                  loadReferenceWithRetry(referenceId, retries - 1, delay),
-                );
-              }
-              if (!dataUrl) {
-                console.warn("[BlueBox] 参考图始终未就绪:", referenceId);
-                return;
-              }
-              return fetch(dataUrl)
-                .then((r) => r.blob())
-                .then((blob) => createImageBitmap(blob))
-                .then((bitmap) => {
-                  const w = bitmap.width;
-                  const h = bitmap.height;
-                  const c = document.createElement("canvas");
-                  c.width = w;
-                  c.height = h;
-                  const ctx = c.getContext("2d");
-                  ctx.drawImage(bitmap, 0, 0);
-                  referenceImageData = ctx.getImageData(0, 0, w, h);
-                  bitmap.close();
-                  updateReferenceButton();
-                  console.log("[BlueBox] 参考图已加载:", w + "×" + h);
-                });
-            })
-            .catch((e) => console.warn("[BlueBox] 参考图加载失败:", e));
         }
 
         function activateEyedropper() {
@@ -8593,18 +9284,19 @@ color = applyColorAdjust(color);
           }
 
           if (e.key === " " || e.key === "space" || e.code === "Space") {
-            e.preventDefault();
+  e.preventDefault();
 
-            recalculateDisplaySize();
-            const baseW = window.__canvasRenderW || editWidth;
-            const baseH = window.__canvasRenderH || editHeight;
-            const fitScale = Math.min(
-              cachedDisplayWidth / baseW,
-              cachedDisplayHeight / baseH,
-            );
-            const fitZoom = Math.max(0.05, Math.min(5, fitScale));
+  recalculateDisplaySize();
+  // 用 canvas 实际渲染尺寸做基准，和 fitToScreen 保持一致
+  const baseW = window.__canvasRenderW || editWidth;
+  const baseH = window.__canvasRenderH || editHeight;
+  const fitScale = Math.min(
+    cachedDisplayWidth / baseW,
+    cachedDisplayHeight / baseH,
+  );
+  const fitZoom = Math.max(0.05, Math.min(5, fitScale));
 
-            const isFitted = Math.abs(zoom - fitZoom) < 0.01;
+  const isFitted = Math.abs(zoom - fitZoom) < 0.01;
 
             if (isFitted) {
               resetView();
@@ -8713,37 +9405,36 @@ color = applyColorAdjust(color);
           "wheel",
           function (e) {
             e.preventDefault();
-            const oldZoom = zoom;
-
-            /* ★ 以画布中心为基准缩放
+            /* ★ 滚轮缩放改为「乘法步进」，与主页大图弹窗一致
                ------------------------------------------------------------
-               原来是「以鼠标位置为锚点」缩放，但那份换算引入了偏移误差，
-               实际用起来画面会往一侧跑，不如中心缩放稳。
-               这里改为简单的按比例缩放平移量：
-                 · panX/panY 与 zoom 同步按 ratio 缩放
-                 · 缩放前后画面中心保持在原处
-               这是与本地版本一致的行为，操作感更可预期。 */
+               原来用的是加法：oldZoom ± 0.2。
+               问题在于手感不均匀 ——
+                 · 10% 时 +0.2 → 一下变成 30%，跳得太猛
+                 · 300% 时 +0.2 → 只到 320%，几乎看不出变化
+               主页的 WHEEL_ZOOM_STEP = 1.2，每次按固定【比例】缩放：
+                 · 放大 ×1.2，缩小 ÷1.2
+               这样任何缩放级别下的视觉变化幅度都一致。
+               连续滚太快时合并成一次较大的比例，避免过度敏感。 */
             const WHEEL_ZOOM_STEP = 1.2;
 
-            /* 用 deltaY 的绝对值估算滚动强度，限制在温和范围
+            /* 用 deltaY 的绝对值估算滚动强度，限制在一个温和范围
                deltaMode: 0=像素 1=行 2=页，统一换算成「步数」 */
             let raw = Math.abs(e.deltaY);
             if (e.deltaMode === 1) raw *= 16;
             else if (e.deltaMode === 2) raw *= 100;
+            /* 单次滚动最多按 3 步算，避免一滚就飞 */
             const steps = Math.min(3, Math.max(0.5, raw / 100));
             const factor = Math.pow(WHEEL_ZOOM_STEP, steps);
 
+            const oldZoom = zoom;
             const newZoom = e.deltaY > 0
               ? Math.max(0.1, Math.min(5, oldZoom / factor))
               : Math.max(0.1, Math.min(5, oldZoom * factor));
 
-            if (Math.abs(newZoom - oldZoom) < 1e-6) return;
-
-            /* 平移量与缩放同步，保证画面中心不移动 */
+            if (newZoom === oldZoom) return;
             const ratio = newZoom / oldZoom;
             panX = panX * ratio;
             panY = panY * ratio;
-
             zoom = newZoom;
             applyZoom();
             renderGL(true);
@@ -8788,7 +9479,6 @@ color = applyColorAdjust(color);
           resizeCursorCanvas();
           updateLevelsUI();
           updateResizeUI();
-          updateReferenceButton();
 
           document.addEventListener("dragover", function (e) {
             e.preventDefault();
