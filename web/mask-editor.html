@@ -852,6 +852,42 @@
         pointer-events: none;
       }
 
+      /* ★ 裁切模式提示徽标
+         ------------------------------------------------------------
+         默认隐藏，由 updateCropHint() 在「裁切模式 + 已有有效选区」时显示。
+         配色用琥珀色（与「可提交」的提示语义一致），
+         在深色画布上足够醒目，又不会盖住右侧的图像内容。 */
+      .crop-hint-badge {
+        position: absolute;
+        top: 12px;
+        right: 16px;
+        z-index: 12;
+        display: none;              /* 默认隐藏，由 JS 控制 */
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 193, 7, 0.45);
+        border-radius: 8px;
+        padding: 5px 14px;
+        font-size: 12px;
+        font-weight: 600;
+        color: rgba(255, 214, 102, 0.98);
+        pointer-events: none;       /* 不挡画布上的拖拽操作 */
+        white-space: nowrap;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+        animation: cropHintPulse 1.8s ease-in-out infinite;
+      }
+      .crop-hint-badge.show {
+        display: flex;
+      }
+      /* 轻微呼吸闪烁：让这条提示在复杂画面上更容易被注意到 */
+      @keyframes cropHintPulse {
+        0%, 100% { opacity: 0.82; }
+        50%      { opacity: 1; }
+      }
+
       .expand-mode-badge {
         position: absolute;
         top: 12px;
@@ -1593,6 +1629,14 @@
           <span>原图: <span class="warn" id="origResText">-</span></span>
         </div>
         <div class="render-mode-badge" id="renderModeBadge">⚡ WebGL</div>
+
+        <!-- ★ 裁切模式提示：只在 isCropModeActive 且已框选出选区时显示
+             放在画布右上角（那里平时是空的，不会和分辨率/缩放控件冲突）。
+             作用是告诉用户「框已经画好了，再点一次按钮就提交」——
+             原来这一步没有任何界面提示，用户框完以后往往不知道该怎么结束。 -->
+        <div class="crop-hint-badge" id="cropHintBadge">
+          再次点击「快速裁切」完成裁切
+        </div>
       </div>
 
       <div class="mask-side-panel">
@@ -4244,6 +4288,43 @@ let CANVAS_SAFE_MAX = 0;
               cursorCtx.lineTo(ccx, ccy + arm);
               cursorCtx.stroke();
 
+              /* ★ 外圈黑白虚线环
+                 ------------------------------------------------------------
+                 十字本身只有 3px 白线，落在浅色或纹理复杂的图上时，
+                 白色会和背景混在一起，很难一眼找到「可以拖的地方」。
+
+                 这里在十字外围补一个黑白双向虚线圆环：
+                   · 先描一圈黑色粗虚线（衬底）
+                   · 再描一圈白色细虚线（主体），与黑线错开半个周期
+                 两种颜色交替出现，无论背景是深是浅，总有一半看得清。
+                 这是描边工具里常用的「双色描边」技巧。
+
+                 半径取十字臂长的 1.15 倍，略大于十字，不遮住笔画。 */
+              const ringR = Math.max(10, arm * 1.15);
+
+              /* 黑色衬底虚线环 */
+              cursorCtx.setLineDash([6, 5]);
+              cursorCtx.lineDashOffset = 0;
+              cursorCtx.strokeStyle = "rgba(0, 0, 0, 0.85)";
+              cursorCtx.lineWidth = 4.5;
+              cursorCtx.beginPath();
+              cursorCtx.arc(ccx, ccy, ringR, 0, Math.PI * 2);
+              cursorCtx.stroke();
+
+              /* 白色主体虚线环，偏移半个周期形成「黑白相间」 */
+              cursorCtx.lineDashOffset = 6;
+              cursorCtx.strokeStyle = isHot
+                ? "rgba(80, 200, 255, 1)"
+                : "rgba(255, 255, 255, 0.98)";
+              cursorCtx.lineWidth = 2;
+              cursorCtx.beginPath();
+              cursorCtx.arc(ccx, ccy, ringR, 0, Math.PI * 2);
+              cursorCtx.stroke();
+
+              /* 恢复默认，避免影响后续绘制（四角标记等） */
+              cursorCtx.setLineDash([]);
+              cursorCtx.lineDashOffset = 0;
+
               cursorCtx.restore();
             }
 
@@ -4728,6 +4809,38 @@ let CANVAS_SAFE_MAX = 0;
 
         function drawSelectionOverlay() {
           drawAllOverlay(undefined, undefined);
+          updateCropHint();
+        }
+
+        /**
+         * 更新画布右上角的裁切提示。
+         *
+         * 显示条件（两个都要满足）：
+         *   ① 处于裁切模式（isCropModeActive）
+         *   ② 已经框出了一个足够大的选区（宽高都 ≥ 5px，与提交时一致）
+         *
+         * 为什么不只看模式：
+         *   刚点「快速裁切」时还没有选区，此时提示「再点一次完成」
+         *   会让人误以为可以直接提交，结果点了却因为无选区而退出模式。
+         *   只有在真的有框之后才提示，才符合「再点一次 = 提交」的实际行为。
+         */
+        function updateCropHint() {
+          const el = document.getElementById("cropHintBadge");
+          if (!el) return;
+
+          let show = false;
+          if (isCropModeActive && cropSelection) {
+            const w = Math.round(Math.abs(cropSelection.w));
+            const h = Math.round(Math.abs(cropSelection.h));
+            show = (w >= 5 && h >= 5);
+          }
+          el.classList.toggle("show", show);
+        }
+
+        /** 强制隐藏提示（退出裁切模式、提交裁切后调用） */
+        function hideCropHint() {
+          const el = document.getElementById("cropHintBadge");
+          if (el) el.classList.remove("show");
         }
 
         function clearCursor() {
@@ -4965,6 +5078,9 @@ let CANVAS_SAFE_MAX = 0;
             cropBtn.classList.remove("active-crop");
             cropAdjusting = false;
             cropAdjustEdge = null;
+            /* 提交后立刻收起提示：applyCrop 会异步重建纹理，
+               这期间若提示还挂着，会让人以为还要再点一次。 */
+            hideCropHint();
             applyCrop(sel);      /* 内部会清空 cropSelection 并重建纹理 */
             return;
           }
@@ -5479,6 +5595,8 @@ let CANVAS_SAFE_MAX = 0;
                 isCropModeActive = false;
                 cropBtn.classList.remove("active-crop");
                 cropSelection = null;
+                /* 图像被翻转/旋转后原选区已失效，提示必须同步收起 */
+                hideCropHint();
               }
 
               pushUndo();
@@ -5768,6 +5886,8 @@ window.rotateImageByAngle = function (angleDeg) {
         isCropModeActive = false;
         cropBtn.classList.remove("active-crop");
         cropSelection = null;
+        /* 缩放改变了画布尺寸，原选区失效，提示同步收起 */
+        hideCropHint();
       }
 
       resizeEnabled = false;
@@ -8879,6 +8999,8 @@ window.rotateImageByAngle = function (angleDeg) {
           isCropModeActive = false;
           cropBtn.classList.remove("active-crop");
           cropSelection = null;
+          /* 图像被重置为新图，裁切选区与提示一并清除 */
+          hideCropHint();
 
           resizeEnabled = false;
           resizeEditedAfter = false;
@@ -9023,6 +9145,8 @@ const safeMax0 = probeCanvasMax();
           isCropModeActive = false;
           if (cropBtn) cropBtn.classList.remove("active-crop");
           cropSelection = null;
+          /* 撤销/重做恢复了旧图像，原裁切框已无意义，提示一并收起 */
+          hideCropHint();
 
           if (!initWebGL()) {
             alert("WebGL 初始化失败");
