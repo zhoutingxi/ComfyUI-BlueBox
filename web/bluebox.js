@@ -214,6 +214,64 @@ async function openBlueBoxEditor(node) {
   node.__bbNodeId = String(node.id);
   const nodeId = node.__bbNodeId;
 
+  /* ★ 先同步开出占位窗口，再去做耗时准备
+     ------------------------------------------------------------
+     原因：Chromium 规定 window.open 必须发生在「用户手势」的
+     同步调用栈里。这里的准备流程有一长串 await：
+       · 读节点图片 URL（Bridge 节点还要 fetch 后端）
+       · fetch 图片 → FileReader 转 DataURL
+       · 读写 IndexedDB 里的 snapshot / reference
+     只要中间夹了一个 await，手势就失效，window.open 返回 null，
+     表现为「弹窗被拦截」+ 编辑器里是黑图。
+
+     普通浏览器里这个问题偶尔也出现（网络慢时更容易命中），
+     在 ComfyUI Desktop 里几乎必现 —— 桌面版对弹窗的校验更严格。
+
+     解法：函数一进来【同步】开出空白窗口占住位置，
+     此时仍在手势的同步栈内，不会被拦；等数据准备好之后，
+     再把这个窗口导航到真正的编辑器地址。
+
+     注意：必须在任何 await 之前执行，否则修不了。 */
+  let win = null;
+  try {
+    win = window.open(
+      "about:blank",
+      "bluebox-mask-editor",
+      "width=1536,height=1024,left=" +
+        Math.round((screen.width - 1536) / 2) +
+        ",top=" +
+        Math.round((screen.height - 1024) / 2) +
+        ",menubar=no,toolbar=no,location=no,status=no",
+    );
+  } catch (e) {
+    win = null;
+  }
+
+  /* 占位窗口里先放一个加载提示，避免用户看到一片纯白 */
+  if (win && win.document) {
+    try {
+      win.document.write(
+        '<!doctype html><html><head><meta charset="utf-8"><title>BlueBox</title></head>' +
+          '<body style="margin:0;height:100vh;display:flex;align-items:center;' +
+          'justify-content:center;background:#1b1b1f;color:#b9bec7;' +
+          'font:14px/1.6 -apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Microsoft YaHei\',sans-serif;">' +
+          "正在加载 BlueBox 编辑器…</body></html>",
+      );
+      win.document.close();
+    } catch (e) {
+      /* 某些环境下不允许写跨文档内容，忽略即可，不影响后续导航 */
+    }
+  }
+
+  /* 失败时统一关掉占位窗口，避免留一个空白页 */
+  const _abort = function () {
+    try {
+      if (win && !win.closed) win.close();
+    } catch (e) {}
+    window._bbEditTargetNode = null;
+    window._bbEditNodeId = null;
+  };
+
   let url = null;
 
   if (node.comfyClass === "BlueBoxAllPreview") {
@@ -266,6 +324,9 @@ async function openBlueBoxEditor(node) {
 
   if (!url) {
     alert("该节点还没有可编辑的图片");
+    /* ★ 用 _abort 而不是直接 return：
+       占位窗口已经开出来了，不关的话会留下一个空白页。 */
+    _abort();
     return;
   }
 
@@ -281,6 +342,7 @@ async function openBlueBoxEditor(node) {
     });
   } catch (e) {
     alert("读取图片失败: " + e.message);
+    _abort();
     return;
   }
 
@@ -381,15 +443,28 @@ async function openBlueBoxEditor(node) {
 
   const param = baseParam + referenceParam;
 
-  const win = window.open(
-    `${EXT_BASE}/mask-editor.html?${param}`,
-    "bluebox-mask-editor",
-    "width=1536,height=1024,left=" +
-      Math.round((screen.width - 1536) / 2) +
-      ",top=" +
-      Math.round((screen.height - 1024) / 2) +
-      ",menubar=no,toolbar=no,location=no,status=no",
-  );
+  /* ★ 导航已经开好的占位窗口，而不是再调一次 window.open
+     ------------------------------------------------------------
+     第二次 window.open 是在一串 await 之后执行的，那时用户手势
+     早已失效 —— 这正是「弹窗被拦截」的直接原因。
+     这里改成给占位窗口设置 location，属于普通导航，不受手势限制。 */
+  const editorUrl = `${EXT_BASE}/mask-editor.html?${param}`;
+
+  if (win && !win.closed) {
+    try {
+      win.location.href = editorUrl;
+      try { win.focus(); } catch (e) {}
+    } catch (e) {
+      /* 极端情况下（窗口已被用户关掉）走下面的兜底 */
+      win = null;
+    }
+  }
+
+  /* 兜底：占位窗口没开成功（比如浏览器彻底禁用了弹窗），
+     这里再尝试一次。虽然大概率仍会被拦，但至少保留了原提示。 */
+  if (!win || win.closed) {
+    win = window.open(editorUrl, "bluebox-mask-editor");
+  }
 
   if (!win) {
     alert("弹窗被拦截，请允许本站弹出窗口");
