@@ -19,6 +19,11 @@ from .comparison_nodes import (
 )
 from . import comparison_nodes as comparison
 
+from .comparison_video_nodes import (
+    NODE_CLASS_MAPPINGS as COMPARE_VIDEO_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as COMPARE_VIDEO_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
 from .nodes.rotate_image_bluebox import (
     NODE_CLASS_MAPPINGS as ROTATE_NODE_CLASS_MAPPINGS,
     NODE_DISPLAY_NAME_MAPPINGS as ROTATE_NODE_DISPLAY_NAME_MAPPINGS,
@@ -34,6 +39,26 @@ from .nodes.color_calibrator_bluebox import (
     NODE_DISPLAY_NAME_MAPPINGS as COLOR_CALIB_NODE_DISPLAY_NAME_MAPPINGS,
 )
 
+from .nodes.preview_video_bluebox import (
+    NODE_CLASS_MAPPINGS as PREVIEW_VIDEO_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as PREVIEW_VIDEO_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
+from .nodes.context_window_sweep_bluebox import (
+    NODE_CLASS_MAPPINGS as CTX_SWEEP_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as CTX_SWEEP_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
+from .nodes.load_video_bluebox import (
+    NODE_CLASS_MAPPINGS as LOAD_VIDEO_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as LOAD_VIDEO_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
+from .nodes.texture_strength_bluebox import (
+    NODE_CLASS_MAPPINGS as TEXTURE_STRENGTH_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as TEXTURE_STRENGTH_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
 WEB_DIRECTORY = "./web"
 
 NODE_CLASS_MAPPINGS = {
@@ -41,9 +66,14 @@ NODE_CLASS_MAPPINGS = {
     "BlueBoxBridge": BlueBoxBridge,
     **PREVIEW_NODE_CLASS_MAPPINGS,
     **COMPARE_NODE_CLASS_MAPPINGS,
+    **COMPARE_VIDEO_NODE_CLASS_MAPPINGS,
     **ROTATE_NODE_CLASS_MAPPINGS,
     **CUT_QWEN_NODE_CLASS_MAPPINGS,
     **COLOR_CALIB_NODE_CLASS_MAPPINGS,
+    **PREVIEW_VIDEO_NODE_CLASS_MAPPINGS,
+    **CTX_SWEEP_NODE_CLASS_MAPPINGS,
+    **TEXTURE_STRENGTH_NODE_CLASS_MAPPINGS,
+    **LOAD_VIDEO_NODE_CLASS_MAPPINGS,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -51,12 +81,26 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "BlueBoxBridge": "Bridge (BlueBox)",
     **PREVIEW_NODE_DISPLAY_NAME_MAPPINGS,
     **COMPARE_NODE_DISPLAY_NAME_MAPPINGS,
+    **COMPARE_VIDEO_NODE_DISPLAY_NAME_MAPPINGS,
     **ROTATE_NODE_DISPLAY_NAME_MAPPINGS,
     **CUT_QWEN_NODE_DISPLAY_NAME_MAPPINGS,
     **COLOR_CALIB_NODE_DISPLAY_NAME_MAPPINGS,
+    **PREVIEW_VIDEO_NODE_DISPLAY_NAME_MAPPINGS,
+    **CTX_SWEEP_NODE_DISPLAY_NAME_MAPPINGS,
+    **TEXTURE_STRENGTH_NODE_DISPLAY_NAME_MAPPINGS,
+    **LOAD_VIDEO_NODE_DISPLAY_NAME_MAPPINGS,
 }
 
 __all__ = ["WEB_DIRECTORY", "NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
+
+
+@PromptServer.instance.routes.get("/bluebox/compare_video/{name}")
+def bluebox_compare_video(request):
+    """Serve a Comparison Video (BlueBox) side-by-side mp4, rebuilding it when
+    the requested layout differs from the one originally produced."""
+    from .comparison_video_nodes import _serve_compare_video
+
+    return _serve_compare_video(request)
 
 
 _COMPARE_ORIG_SEM = None

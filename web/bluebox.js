@@ -826,11 +826,74 @@ window.addEventListener("message", (e) => {
   }
 });
 
+/* ============================================================
+ * ★ 右键菜单：新 API 优先 + 旧版 monkey-patch 回退
+ * ------------------------------------------------------------
+ * 背景：ComfyUI 前端在较新版本里把旧的猴子补丁式右键菜单
+ * （nodeType.prototype.getExtraMenuOptions）标记为弃用，
+ * 并在某些版本里不再调用它 —— 表现为「右键没有『在 BLUEBOX
+ * 编辑器中打开』这一项」。
+ *
+ * 新版推荐的写法是扩展钩子 getNodeMenuItems(node)，它仍然属于
+ * app.registerExtension 体系，旧版本也已经有这个钩子（1.61.13
+ * 实测可用）。所以这里两种都挂上：
+ *   · 新钩子 getNodeMenuItems —— 新前端用它
+ *   · 旧补丁 beforeRegisterNodeDef —— 兜底旧前端
+ * 两者指向同一个菜单项，用标记避免重复出现。
+ * ============================================================ */
+const BB_NODE_MENU_LABEL = "🟦 在 BLUEBOX 编辑器中打开";
+
+/**
+ * 该节点是否应该出现编辑器入口。
+ *
+ * ★ comfyClass 的取值位置在新旧前端不一样
+ * ------------------------------------------------------------
+ * 官方扩展在 getNodeMenuItems(node) 里是用
+ *     node.constructor.comfyClass
+ * 来取类型名的（见前端包 load3d/load3dAdvanced/saveMesh 等）；
+ * 而旧代码里用的是 nodeData.name。
+ *
+ * 这里两个位置都取一遍 —— 取不到就说明不是目标节点，
+ * 不会误伤（返回 false 只是不显示菜单项）。
+ */
+function _bbNodeAcceptForMenu(nodeOrName) {
+  let raw = "";
+  if (typeof nodeOrName === "string") {
+    raw = nodeOrName;
+  } else if (nodeOrName) {
+    raw = nodeOrName.comfyClass
+      || (nodeOrName.constructor && nodeOrName.constructor.comfyClass)
+      || nodeOrName.type
+      || "";
+  }
+  const t = String(raw || "").toLowerCase();
+  if (!t) return false;
+  return t.includes("loadimage") || t.includes("previewimage")
+    || t.includes("saveimage") || t.includes("bluebox");
+}
+
 app.registerExtension({
   name: "bluebox.maskeditor.entry",
 
   async setup() {
     window.__bb_app = app;
+  },
+
+  /* ★ 新上下文菜单 API（新版前端调用；旧版也支持）
+     ------------------------------------------------------------
+     注意：这个钩子拿到的是【节点实例】而不是 nodeData，
+     所以用 node.comfyClass 判断类型（与旧代码里的
+     nodeData.name 是同一个值的不同来源）。 */
+  getNodeMenuItems(node) {
+    try {
+      if (!_bbNodeAcceptForMenu(node)) return [];
+      return [{
+        content: BB_NODE_MENU_LABEL,
+        callback: () => openBlueBoxEditor(node),
+      }];
+    } catch (e) {
+      return [];
+    }
   },
 
   async beforeRegisterNodeDef(nodeType, nodeData, app) {
@@ -842,19 +905,24 @@ app.registerExtension({
 
     if (!isInputNode && !isOutputNode && !isBlueBox) return;
 
-    const origGetExtraMenuOptions = nodeType.prototype.getExtraMenuOptions;
-    nodeType.prototype.getExtraMenuOptions = function (canvas, options) {
-      try {
-        const r = origGetExtraMenuOptions?.apply(this, arguments);
-        options.push({
-          content: "🟦 在 BLUEBOX 编辑器中打开",
-          callback: () => openBlueBoxEditor(this),
-        });
-        return r;
-      } catch (e) {
-        return origGetExtraMenuOptions?.apply(this, arguments);
-      }
-    };
+    /* ★ 菜单项只由 getNodeMenuItems 提供，这里不再打 getExtraMenuOptions 补丁
+       ------------------------------------------------------------
+       原来两条路都挂，结果菜单里出现两个「在 BLUEBOX 编辑器中打开」。
+
+       原因是新版前端的合并顺序：
+           1. getMenuOptions()            → 基础菜单
+           2. getExtraMenuOptions(node)   → 旧补丁在这里加一项
+           3. withNodeMenuHookItems(node) → getNodeMenuItems 再拼一次
+          withNodeMenuHookItems 的实现是
+              [...已收集的菜单, ...getNodeMenuItems(node)]
+          纯拼接、不做去重；而旧补丁执行时新钩子的项还没生成，
+          所以「按 content 去重」根本查不到，重复无法避免。
+
+       两个版本都支持 getNodeMenuItems（1.61.13 / 1.62.3 均已验证有该钩子），
+       所以直接不再打旧补丁，菜单项统一由新钩子给出。
+
+       注意：BlueBoxLoadImage 的 onNodeCreated 等仍然留在这段
+       beforeRegisterNodeDef 里 —— 它改的是节点实例行为，与菜单无关。 */
 
     if (nodeData.name === "BlueBoxLoadImage") {
       const origOnNodeCreated = nodeType.prototype.onNodeCreated;

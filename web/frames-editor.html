@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BlueBox · Frames Editor（提示词位置）</title>
+    <style>
+      :root {
+        --bg: #1b1b1f;
+        --panel: #24242a;
+        --border: #34343c;
+        --text: #d6d9de;
+        --muted: #9aa0aa;
+        --accent: #ffa500;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+        font-size: 13px;
+        overflow: hidden;
+      }
+      #app { display: flex; flex-direction: column; height: 100%; }
+      #topbar {
+        display: flex; align-items: center; gap: 10px;
+        padding: 6px 10px; background: var(--panel);
+        border-bottom: 1px solid var(--border); flex: 0 0 auto;
+      }
+      #topbar .title { font-weight: 600; }
+      #topbar .spacer { flex: 1 1 auto; }
+      button {
+        background: #2c2c34; color: var(--text); border: 1px solid var(--border);
+        border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 13px;
+      }
+      button:hover { border-color: var(--accent); }
+      button.primary { background: #2c6e2c; border-color: #3a8a3a; color: #fff; }
+      button:disabled { opacity: .45; cursor: default; }
+      #main { flex: 1 1 auto; min-height: 0; display: flex; }
+      #stageWrap { flex: 1 1 auto; min-width: 0; position: relative; background: #000; display: flex; align-items: center; justify-content: center; }
+      #stage { position: relative; display: inline-block; }
+      #frame { display: block; max-width: 100%; max-height: 100%; }
+      #overlay { position: absolute; inset: 0; }
+      #sidebar {
+        flex: 0 0 260px; background: var(--panel); border-left: 1px solid var(--border);
+        display: flex; flex-direction: column; min-height: 0;
+      }
+      #sidebar .sec { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+      #sidebar h3 { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
+      #boxList { flex: 1 1 auto; overflow: auto; }
+      .boxItem {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 4px 10px; border-bottom: 1px solid #2c2c34; font-variant-numeric: tabular-nums;
+      }
+      .boxItem .tag { color: var(--accent); }
+      .boxItem .del { cursor: pointer; color: #e06c6c; border: none; background: none; padding: 0 4px; }
+      #bottombar {
+        flex: 0 0 auto; background: var(--panel); border-top: 1px solid var(--border);
+        display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      }
+      #seek { flex: 1 1 auto; }
+      #frameLabel { font-variant-numeric: tabular-nums; color: var(--muted); flex: 0 0 auto; }
+      #hint { color: var(--muted); font-size: 12px; }
+      .dragbox { position: absolute; border: 2px solid var(--accent); background: rgba(255,165,0,.15); }
+      .ptdot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="topbar">
+        <span class="title">Frames Editor</span>
+        <span id="hint">在需要的帧上拖拽画框标记目标；完成后点「完成」。</span>
+        <span class="spacer"></span>
+        <button id="btnFinish" class="primary">完成</button>
+      </div>
+      <div id="main">
+        <div id="stageWrap">
+          <div id="stage">
+            <img id="frame" alt="" />
+            <div id="overlay"></div>
+          </div>
+        </div>
+        <div id="sidebar">
+          <div class="sec">
+            <h3>提示（框）</h3>
+            <div id="boxCount" class="hint">0 个框</div>
+          </div>
+          <div id="boxList"></div>
+        </div>
+      </div>
+      <div id="bottombar">
+        <button id="btnPrev">◀</button>
+        <input id="seek" type="range" min="0" max="0" value="0" />
+        <button id="btnNext">▶</button>
+        <span id="frameLabel">- / -</span>
+      </div>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+        const DB = {
+          dbName: "MaskEditorDB",
+          storeName: "images",
+          db: null,
+          init() {
+            return new Promise((resolve, reject) => {
+              if (this.db) return resolve(this.db);
+              const req = indexedDB.open(this.dbName, 1);
+              req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(this.storeName)) {
+                  db.createObjectStore(this.storeName, { keyPath: "id" });
+                }
+              };
+              req.onsuccess = (e) => { this.db = e.target.result; resolve(this.db); };
+              req.onerror = (e) => reject(e.target.error);
+            });
+          },
+          get(id) {
+            return this.init().then((db) => new Promise((resolve, reject) => {
+              const req = db.transaction(this.storeName, "readonly").objectStore(this.storeName).get(id);
+              req.onsuccess = () => resolve(req.result?.data || null);
+              req.onerror = (e) => reject(e.target.error);
+            }));
+          },
+          put(id, data) {
+            return this.init().then((db) => new Promise((resolve, reject) => {
+              const req = db.transaction(this.storeName, "readwrite").objectStore(this.storeName)
+                .put({ id, data, timestamp: Date.now() });
+              req.onsuccess = () => resolve();
+              req.onerror = (e) => reject(e.target.error);
+            }));
+          },
+        };
+
+        const qs = new URLSearchParams(location.search);
+        const imageId = qs.get("imageId") || "";
+        const nodeId = qs.get("nodeId") || "";
+        const videoUrl = qs.get("videoUrl") || "";
+        const nFramesParam = parseInt(qs.get("nFrames") || "0", 10) || 0;
+        const boxesParamRaw = qs.get("boxes") || "";
+        // 逐帧时长（秒）：节点从真实帧率算好传进来，优先使用它
+        const fpsParam = parseFloat(qs.get("fps") || "0") || 0;
+        const editorSessionId = "fe_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+        const frame = document.getElementById("frame");
+        const overlay = document.getElementById("overlay");
+        const seek = document.getElementById("seek");
+        const frameLabel = document.getElementById("frameLabel");
+        const boxList = document.getElementById("boxList");
+        const boxCount = document.getElementById("boxCount");
+        const btnFinish = document.getElementById("btnFinish");
+
+        // 视频解码到 canvas 取帧
+        let video = null;
+        let nFrames = 0;
+        let curIdx = 0;
+        let canvasW = 0, canvasH = 0;
+        // 帧中心时间表（由真实 duration / nFrames 算出，不依赖固定 24fps）
+        let frameTimes = [];
+        let seekToken = 0;
+
+        // 框：{ frameIndex, x, y, w, h }  (归一化 0..1)
+        let boxes = [];
+        // 接收节点已标记的框，编辑器里可继续修改
+        try {
+          if (boxesParamRaw) {
+            const parsed = JSON.parse(boxesParamRaw);
+            if (Array.isArray(parsed)) {
+              boxes = parsed.map((b) => ({
+                frameIndex: Math.max(0, Math.floor(Number(b.frameIndex ?? b.frame ?? 0))),
+                x: Math.min(1, Math.max(0, Number(b.x ?? 0))),
+                y: Math.min(1, Math.max(0, Number(b.y ?? 0))),
+                w: Math.min(1, Math.max(0, Number(b.w ?? b.width ?? 0))),
+                h: Math.min(1, Math.max(0, Number(b.h ?? b.height ?? 0))),
+              })).filter((b) => b.w > 0 && b.h > 0);
+            }
+          }
+        } catch (_) {}
+
+        function renderBoxes() {
+          boxList.innerHTML = "";
+          boxList.appendChild(boxListHeader());
+          const sel = boxes.filter((b) => b.frameIndex === curIdx);
+          boxCount.textContent = boxes.length + " 个框（当前帧 " + sel.length + "）";
+          const btnPrevEl = document.getElementById("btnPrev");
+          const btnNextEl = document.getElementById("btnNext");
+          if (btnPrevEl) btnPrevEl.disabled = curIdx <= 0;
+          if (btnNextEl) btnNextEl.disabled = curIdx >= nFrames - 1;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            const row = document.createElement("div");
+            row.className = "boxItem";
+            const lab = document.createElement("span");
+            lab.textContent = "f" + b.frameIndex + "  (" + Math.round(b.x) + "," + Math.round(b.y) + ")";
+            const del = document.createElement("button");
+            del.className = "del";
+            del.textContent = "✕";
+            del.onclick = () => { boxes.splice(i, 1); renderBoxes(); };
+            row.appendChild(lab); row.appendChild(del);
+            boxList.appendChild(row);
+          }
+          drawOverlay();
+        }
+        function boxListHeader() { const d = document.createElement("div"); d.style.display = "none"; return d; }
+
+        function drawOverlay() {
+          overlay.innerHTML = "";
+          overlay.style.width = frame.clientWidth + "px";
+          overlay.style.height = frame.clientHeight + "px";
+          const sel = boxes.filter((b) => b.frameIndex === curIdx);
+          for (const b of sel) {
+            const d = document.createElement("div");
+            d.className = "dragbox";
+            d.style.left = (b.x * 100) + "%";
+            d.style.top = (b.y * 100) + "%";
+            d.style.width = (b.w * 100) + "%";
+            d.style.height = (b.h * 100) + "%";
+            overlay.appendChild(d);
+          }
+        }
+
+        // 拖拽画框
+        let drawing = null;
+        overlay.addEventListener("pointerdown", (e) => {
+          const r = frame.getBoundingClientRect();
+          const sx = (e.clientX - r.left) / r.width;
+          const sy = (e.clientY - r.top) / r.height;
+          drawing = { sx, sy, cx: sx, cy: sy };
+          overlay.setPointerCapture?.(e.pointerId);
+        });
+        overlay.addEventListener("pointermove", (e) => {
+          if (!drawing) return;
+          const r = frame.getBoundingClientRect();
+          drawing.cx = (e.clientX - r.left) / r.width;
+          drawing.cy = (e.clientY - r.top) / r.height;
+          // 画临时框
+          const sel = boxes.filter((b) => b.frameIndex === curIdx);
+          drawOverlay();
+          const x0 = Math.min(drawing.sx, drawing.cx), x1 = Math.max(drawing.sx, drawing.cx);
+          const y0 = Math.min(drawing.sy, drawing.cy), y1 = Math.max(drawing.sy, drawing.cy);
+          const d = document.createElement("div");
+          d.className = "dragbox";
+          d.style.left = (x0 * 100) + "%"; d.style.top = (y0 * 100) + "%";
+          d.style.width = ((x1 - x0) * 100) + "%"; d.style.height = ((y1 - y0) * 100) + "%";
+          overlay.appendChild(d);
+        });
+        overlay.addEventListener("pointerup", (e) => {
+          if (!drawing) return;
+          const x0 = Math.min(drawing.sx, drawing.cx), x1 = Math.max(drawing.sx, drawing.cx);
+          const y0 = Math.min(drawing.sy, drawing.cy), y1 = Math.max(drawing.sy, drawing.cy);
+          if (x1 - x0 > 0.01 && y1 - y0 > 0.01) {
+            boxes.push({ frameIndex: curIdx, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+          }
+          drawing = null;
+          renderBoxes();
+        });
+
+        function showFrame(idx) {
+          if (!video || nFrames <= 0) return;
+          curIdx = Math.max(0, Math.min(nFrames - 1, idx));
+          seek.value = String(curIdx);
+          frameLabel.textContent = curIdx + " / " + (nFrames - 1);
+          const t = frameTimes[curIdx] ?? ((curIdx + 0.5) / 24);
+          seekToken++;
+          video.currentTime = t;
+        }
+        video = document.createElement("video");
+        video.style.display = "none";
+        video.muted = true;
+        video.playsInline = true;
+
+        video.onloadedmetadata = () => {
+          // 帧数优先用节点传下来的真实帧数；没有时才按 duration 估算。
+          // 时间轴优先用节点传下来的真实 fps；没有时用 duration/nFrames 推算。
+          const est = Math.max(1, Math.round(video.duration * 24));
+          nFrames = nFramesParam > 0 ? nFramesParam : est;
+          const fpsEff = fpsParam > 0 ? fpsParam : (nFrames > 0 ? nFrames / video.duration : 24);
+          frameTimes = [];
+          for (let i = 0; i < nFrames; i++) {
+            frameTimes.push((i + 0.5) / fpsEff);
+          }
+          seek.max = String(nFrames - 1);
+          canvasW = video.videoWidth; canvasH = video.videoHeight;
+          renderBoxes();
+          showFrame(0);
+        };
+        video.onseeked = () => {
+          const c = document.createElement("canvas");
+          c.width = video.videoWidth; c.height = video.videoHeight;
+          c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+          frame.src = c.toDataURL("image/jpeg", 0.9);
+          drawOverlay();
+        };
+        // 拖动滑块时只更新位置；松开（change）才真正 seek，避免拖拽过程中
+        // 每帧都触发一次视频解码。
+        seek.addEventListener("input", () => {
+          frameLabel.textContent = parseInt(seek.value, 10) + " / " + (nFrames - 1);
+        });
+        seek.addEventListener("change", () => showFrame(parseInt(seek.value, 10)));
+        if (videoUrl) {
+          video.src = videoUrl;
+        } else {
+          frameLabel.textContent = "无视频";
+        }
+
+        document.getElementById("btnPrev").onclick = () => showFrame(curIdx - 1);
+        document.getElementById("btnNext").onclick = () => showFrame(curIdx + 1);
+
+        window.addEventListener("resize", drawOverlay);
+
+        btnFinish.onclick = async () => {
+          const payload = {
+            editorSessionId,
+            imageId,
+            nodeId,
+            boxes: boxes.map((b) => ({ frameIndex: b.frameIndex, x: b.x, y: b.y, w: b.w, h: b.h })),
+          };
+          await DB.put("frames_editor_result", JSON.stringify(payload));
+          btnFinish.textContent = "已保存 ✓";
+          btnFinish.disabled = true;
+        };
+
+        // 监听本帧的 frame 尺寸变化
+        frame.addEventListener("load", drawOverlay);
+      })();
+    </script>
+  </body>
+</html>
